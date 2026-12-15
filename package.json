@@ -1,5 +1,5 @@
 {
-  "name": "skydive-mac",
+  "name": "skydive-skill",
   "version": "0.1.0",
   "description": "Unofficial macOS CLI for Skydive with screenshot verification for AI agents",
   "os": ["darwin"],
