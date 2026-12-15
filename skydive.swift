@@ -24,7 +24,7 @@ func finish(_ object: [String: Any], _ code: Int32 = 0) -> Never {
 func fail(_ reason: String) -> Never { finish(["error": reason], 1) }
 let args = Array(CommandLine.arguments.dropFirst())
 let command = args.first ?? "help"
-if command == "--version" { finish(["version": "0.1.0"]) }
+if command == "--version" { finish(["version": "0.1.1"]) }
 if ["help", "--help", "-h"].contains(command) {
   finish([
     "usage":

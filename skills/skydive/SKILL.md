@@ -1,6 +1,6 @@
 ---
 name: skydive
-description: 当用户要求通过 Skydive 操作 Mac 桌面、获取应用窗口截图或连续执行可视化任务时，调用本机 skydive CLI 派发短任务并验收结果。适用于 Codex、Antigravity 和 Claude Code。
+description: 当用户要求通过 Skydive 操作 Mac 桌面、获取应用窗口截图或连续执行可视化任务时，调用本机 skydive CLI 派发短任务并验收结果。Works with any agent that can run local commands on macOS. Use Skydive for desktop tasks, window snapshots and visual verification.
 ---
 
 先运行 `skydive --version` 和 `skydive status`。若 PATH 中找不到命令，检查 `~/.local/bin/skydive`。需要用户已经登录并打开官方 Skydive，桌面已解锁，状态为 idle 且 screen_access 为 true。忙碌时等待，保留现有草稿。权限提示交给用户。

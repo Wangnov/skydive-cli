@@ -1,43 +1,57 @@
-# skydive-cli
+# Skydive CLI
 
-[官网](https://skydivecli.com/) · [English](https://skydivecli.com/en/)
+**You direct your agent. It directs Skydive.**
 
-用一条命令让官方 Skydive 操作 Mac，再把结果截图交给 Agent 验收。可以独立使用，也附带一份供 Codex、Antigravity 和 Claude Code 使用的 [Skill](skills/skydive/SKILL.md)。
+English · [简体中文](https://github.com/Wangnov/skydive-cli/blob/main/README.zh-CN.md) · [Website](https://skydivecli.com/en/) · [Commands](https://skydivecli.com/en/#commands)
 
-```sh
-skydive frame com.apple.calculator '打开系统计算器，清零后计算 246 加 137，保留算式'
+Any agent with shell access to your Mac can use OpenAI Skydive to operate desktop apps. Agents that can view images can inspect a window snapshot before taking the next step. The CLI works independently of any particular model or skill framework.
+
+## Ask your agent to install it
+
+Copy this into your agent's chat.
+
+```text
+Install Wangnov/skydive-cli for me
 ```
 
-CLI 向标准输出写一条 JSON。下方是示意，实际 path 为本机绝对路径。
+**For the installing agent** Read [INSTALL.md](https://github.com/Wangnov/skydive-cli/blob/main/INSTALL.md) first. Check existing commands, install via one channel, add the optional skill for your host when appropriate, then run `skydive --version` and `skydive status`. Leave macOS permission prompts to the user.
+
+## Verify a task visually
+
+```sh
+skydive frame com.apple.calculator 'Open Calculator, clear it, then add 246 and 137. Leave the expression visible.'
+```
+
+The CLI prints one JSON object. This example shortens the absolute path.
 
 ```json
 {"id":"ZK123456","state":"frame_ready","target":"com.apple.calculator","path":"…/ZK123456.png","source":"macos_snapshot"}
 ```
 
-让 Agent 打开 path 核对结果。如果画面显示 383，就可以继续执行 `skydive frame com.apple.calculator '用当前结果乘以 7'`，再核对是否显示 2681。
+Have your agent open the image at `path`. If the display shows 383, run `skydive frame com.apple.calculator 'Multiply the current result by 7'` and check for 2,681.
 
-## 安装
+## Manual installation
 
-需要可用的官方 Skydive、已登录且解锁的 macOS 图形会话以及 Xcode 命令行工具。首次安装开发工具可运行 `xcode-select --install`。本项目是独立的第三方工具，与 OpenAI 无隶属关系。已在 Apple Silicon Mac 上验证。
+You need a Mac with Xcode Command Line Tools (`xcode-select --install`), an unlocked desktop and access to [Skydive](https://openai.com/index/meet-skydive/) in ChatGPT. This independent project is unaffiliated with OpenAI. Tested on Apple Silicon.
 
-推荐使用 Homebrew 安装。下方第二行可选，按需将 codex 换为 claude、antigravity 或 agy。
+Homebrew is the recommended manual option. The second command optionally installs the skill. Replace `codex` with `claude`, `antigravity` or `agy` as appropriate.
 
 ```sh
 brew install wangnov/tap/skydive-cli
 bash "$(brew --prefix skydive-cli)/share/skydive-cli/install-skill.sh" codex
 ```
 
-也可以选择以下一种方式安装。每个包都提供 `skydive` 命令，使用系统 Swift 运行相同源码，启动时会有短暂编译开销。
+Alternatively, choose one of these packages. They run the same source via system Swift and may take a moment to start.
 
-| 渠道 | 安装命令 |
+| Channel | Command |
 |---|---|
 | [npm](https://www.npmjs.com/package/skydive-skill) | `npm install -g skydive-skill` |
-| [PyPI](https://pypi.org/project/skydive-cli/) | `uv tool install skydive-cli` 或在虚拟环境中运行 `python -m pip install skydive-cli` |
+| [PyPI](https://pypi.org/project/skydive-cli/) | `uv tool install skydive-cli` or `python -m pip install skydive-cli` in a virtual environment |
 | [crates.io](https://crates.io/crates/skydive-cli) | `cargo install skydive-cli --locked` |
 
-安装后运行 `skydive --version` 和 `skydive status`。注意 npm 上的 `skydive-cli` 属于其他项目。
+The npm package named `skydive-cli` belongs to a different project. Check your installation with `skydive --version` and `skydive status`.
 
-### 从源码安装
+### Build from source
 
 ```sh
 git clone https://github.com/Wangnov/skydive-cli.git
@@ -49,42 +63,42 @@ skydive --version
 skydive status
 ```
 
-默认安装到 ~/.local/bin，遇到同名文件会停止。也可直接用 ./skydive。先在 ChatGPT 中打开 Skydive 并完成设置。在 macOS 的「隐私与安全性」里按系统提示为实际运行命令的终端或宿主授权「辅助功能」和「屏幕录制」，必要时重启宿主。成功时 status 显示 idle 和 screen_access 为 true。
+The default install location is `~/.local/bin`. Installation stops if the command already exists there. You may also run `./skydive`. Open Skydive in ChatGPT and complete setup. In macOS Privacy & Security, grant Accessibility and Screen Recording to the terminal or agent host running the command. Restart that host if needed. Look for `idle` and `screen_access: true` before sending work.
 
-## 安装 Skill（可选）
+## Optional skill
 
-在仓库根目录选择对应的一行。脚本只复制同一份 SKILL.md，已有目录不会覆盖。安装后重新启动对应 Agent 会话，并确保它能运行 skydive。
+From the repository root, run the command for your host. The installer copies [SKILL.md](https://github.com/Wangnov/skydive-cli/blob/main/skills/skydive/SKILL.md) and preserves existing directories. Restart your agent session and check that it can find `skydive`.
 
-| Agent | 命令 | 安装目录 |
+| Agent | Command | Directory |
 |---|---|---|
 | Codex | `bash install-skill.sh codex` | ~/.agents/skills/skydive |
 | Antigravity | `bash install-skill.sh antigravity` | ~/.gemini/antigravity/skills/skydive |
 | Antigravity CLI | `bash install-skill.sh agy` | ~/.gemini/antigravity-cli/skills/skydive |
 | Claude Code | `bash install-skill.sh claude` | ~/.claude/skills/skydive |
 
-也可以自行将 skills/skydive 复制到宿主的技能目录。试着告诉 Agent「用 Skydive 打开计算器算 87 乘 9，看图核对结果」。
+For another host, copy [skills/skydive](https://github.com/Wangnov/skydive-cli/tree/main/skills/skydive) to its supported skills directory or use the CLI directly. Try asking your agent to use Skydive to multiply 87 by 9 in Calculator and verify the screenshot.
 
-## 命令
+## Commands
 
-| 调用 | 返回 |
+| Invocation | Result |
 |---|---|
-| `skydive status` | 整个客户端的 idle、working、active 或 unknown 状态 |
-| `skydive frame BUNDLE_ID '任务'` | 等待任务结束，截取指定应用最前面的可见普通窗口 |
-| `skydive frame screen '任务'` | 显式截取整个主屏幕，可能包含其他应用 |
-| `skydive run '任务'` | 尝试识别带编号的单行标注，返回 text |
-| `skydive send '任务'` | 异步派发文字任务并返回本地编号 |
-| `skydive wait ID` | 等待文字结果或取回已缓存的结果 |
-| `skydive result ID` | 立即检查缓存或可见文字标注 |
+| `skydive status` | App-wide state, one of idle, working, active or unknown |
+| `skydive frame BUNDLE_ID 'task'` | Snapshot of the specified app's frontmost visible standard window after idle |
+| `skydive frame screen 'task'` | Main display snapshot, potentially including other apps |
+| `skydive run 'task'` | Short annotation read with OCR |
+| `skydive send 'task'` | Asynchronous submission with a local ID |
+| `skydive wait ID` | Wait for a matching reply or load the cache |
+| `skydive result ID` | Check the cache or visible label immediately |
 
-## 使用边界与隐私
+## Privacy and limitations
 
-* 工具通过辅助功能和定向键盘事件操作官方客户端，不读取账户令牌。Skydive 本身会使用当前账户、查看屏幕并控制桌面。Bundle ID 仅限制 CLI 的截图范围。请先收起敏感窗口，任务参数可能进入 shell 历史。
-* 一次派发一条单行指令，最长 800 个 UTF-16 单元。运行时避免操作电脑。CLI 依赖英文菜单和控件名称，官方更新可能导致失效。截图是客户端回到空闲状态时的本机画面，无法保证任务成功。标注 OCR 可能遗漏或误读，异步派发后请及时 wait。
-* 退出码 0 表示命令正常返回，1 表示错误，2 表示没有确认结果。等待约 90 秒后超时，客户端可能仍在执行。先检查状态和实际操作结果，切勿自动重复提交。如需中止，请使用官方客户端的 Stop Skydive。
-* 截图和短文本存于 `~/Library/Application Support/SkydiveAXCLI/`，保留至手动删除。卸载时删除自己安装的可执行文件和对应的 Skill 目录，按需清理缓存。反馈问题前请移除私人路径、截图及任务数据。
+* The CLI operates the official app via Accessibility and targeted keyboard events without reading account tokens. Skydive itself uses your account and can see and control the desktop. The bundle ID limits only the snapshot. Hide sensitive windows and keep secrets out of shell history.
+* Send one single-line task at a time, up to 800 UTF-16 units. Avoid using the desktop concurrently. The CLI relies on English UI labels that may change. A snapshot confirms capture only. Check the actual outcome. OCR can miss or misread labels, so use `wait` promptly after `send`.
+* Exit codes are 0 for normal return, 1 for error and 2 for unconfirmed results. The CLI waits about 90 seconds. Skydive can continue after timeout. Check the app before retrying and use Stop Skydive to cancel.
+* Images and text persist in `~/Library/Application Support/SkydiveAXCLI/` until manually deleted. To uninstall, remove the installed command using your package manager or remove the source-built binary. Remove your installed skill and cache as needed. Redact paths, snapshots and tasks before sharing reports.
 
-## 开发
+## Development
 
-`make test` 在本机编译 Swift，检查参数边界和临时目录中的 Skill 安装行为，不会派发真实任务。桌面验收请使用上面的计算器例子。
+`make test` compiles Swift and checks argument validation and skill installation in a temporary home without sending desktop tasks. Use the Calculator example for a live check.
 
-[MIT 许可证](LICENSE)
+[MIT License](https://github.com/Wangnov/skydive-cli/blob/main/LICENSE)

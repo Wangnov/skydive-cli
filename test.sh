@@ -1,6 +1,6 @@
 set -euo pipefail
 ./skydive --help | grep -q '"usage"'
-./skydive --version | grep -q '0.1.0'
+./skydive --version | grep -q '0.1.1'
 reject() {
   local output code=0
   output=$(./skydive "$@") || code=$?

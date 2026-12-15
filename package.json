@@ -1,10 +1,35 @@
 {
   "name": "skydive-skill",
-  "version": "0.1.0",
-  "description": "Unofficial macOS CLI for Skydive with screenshot verification for AI agents",
-  "os": ["darwin"],
+  "version": "0.1.1",
+  "description": "Unofficial CLI for OpenAI Skydive on macOS. Run desktop tasks and capture window screenshots from any agent with local shell access.",
+  "os": [
+    "darwin"
+  ],
   "license": "MIT",
   "repository": "github:Wangnov/skydive-cli",
-  "bin": {"skydive":"packaging/skydive.cjs"},
-  "files": ["skydive.swift","packaging/skydive.cjs","skills/skydive/SKILL.md"]
+  "bin": {
+    "skydive": "packaging/skydive.cjs"
+  },
+  "files": [
+    "skydive.swift",
+    "packaging/skydive.cjs",
+    "skills/skydive/SKILL.md"
+  ],
+  "homepage": "https://skydivecli.com/en/",
+  "bugs": {
+    "url": "https://github.com/Wangnov/skydive-cli/issues"
+  },
+  "keywords": [
+    "skydive",
+    "openai-skydive",
+    "skydive-cli",
+    "macos",
+    "computer-use",
+    "desktop-automation",
+    "screenshot",
+    "agent-skills",
+    "codex",
+    "claude-code",
+    "antigravity"
+  ]
 }
