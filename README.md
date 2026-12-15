@@ -23,7 +23,7 @@ brew install wangnov/tap/skydive-cli
 bash "$(brew --prefix skydive-cli)/share/skydive-cli/install-skill.sh" codex
 ```
 
-其他包管理器的入口使用系统 Swift 运行相同源码，启动时会有短暂编译开销。请选择一种安装方式，避免同名命令冲突。npm 上的 skydive-cli 属于其他项目。
+也可用 `cargo install skydive-cli --locked` 安装。其他包管理器的入口使用系统 Swift 运行相同源码，启动时会有短暂编译开销。请选择一种安装方式，避免同名命令冲突。npm 上的 skydive-cli 属于其他项目。
 
 ### 从源码安装
 
