@@ -1,0 +1,13 @@
+[package]
+name = "skydive-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Unofficial macOS CLI for Skydive with screenshot verification for AI agents"
+license = "MIT"
+repository = "https://github.com/Wangnov/skydive-cli"
+include = ["skydive.swift", "packaging/main.rs", "LICENSE", "README.md", "skills/skydive/SKILL.md"]
+categories = ["command-line-utilities"]
+
+[[bin]]
+name = "skydive"
+path = "packaging/main.rs"

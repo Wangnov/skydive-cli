@@ -1,2 +1,5 @@
 /skydive
 .DS_Store
+/target/
+/dist/
+/*.tgz

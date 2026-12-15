@@ -16,6 +16,17 @@ CLI 向标准输出写一条 JSON。下方是示意，实际 path 为本机绝�
 
 ## 安装
 
+推荐使用 Homebrew 安装。下方第二行可选，按需将 codex 换为 claude、antigravity 或 agy。
+
+```sh
+brew install wangnov/tap/skydive-cli
+bash "$(brew --prefix skydive-cli)/share/skydive-cli/install-skill.sh" codex
+```
+
+其他包管理器的入口使用系统 Swift 运行相同源码，启动时会有短暂编译开销。请选择一种安装方式，避免同名命令冲突。npm 上的 skydive-cli 属于其他项目。
+
+### 从源码安装
+
 需要可用的官方 Skydive、已登录且解锁的 macOS 图形会话以及 Xcode 命令行工具。首次安装开发工具可运行 `xcode-select --install`。本项目是独立的第三方工具，与 OpenAI 无隶属关系。已在 Apple Silicon Mac 上验证。
 
 ```sh

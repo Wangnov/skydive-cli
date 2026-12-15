@@ -1,0 +1,10 @@
+{
+  "name": "skydive-mac",
+  "version": "0.1.0",
+  "description": "Unofficial macOS CLI for Skydive with screenshot verification for AI agents",
+  "os": ["darwin"],
+  "license": "MIT",
+  "repository": "github:Wangnov/skydive-cli",
+  "bin": {"skydive":"packaging/skydive.cjs"},
+  "files": ["skydive.swift","packaging/skydive.cjs","skills/skydive/SKILL.md"]
+}
