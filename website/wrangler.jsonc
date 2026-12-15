@@ -1,0 +1,12 @@
+{
+  "name": "skydive-cli-site",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "main": "worker.js",
+  "assets": {"directory": "./static", "binding":"ASSETS", "run_worker_first":true},
+  "routes": [
+    {"pattern":"skydivecli.com","custom_domain":true},
+    {"pattern":"www.skydivecli.com","custom_domain":true}
+  ]
+}

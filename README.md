@@ -1,5 +1,7 @@
 # skydive-cli
 
+[官网](https://skydivecli.com/) · [English](https://skydivecli.com/en/)
+
 用一条命令让官方 Skydive 操作 Mac，再把结果截图交给 Agent 验收。可以独立使用，也附带一份供 Codex、Antigravity 和 Claude Code 使用的 [Skill](skills/skydive/SKILL.md)。
 
 ```sh
