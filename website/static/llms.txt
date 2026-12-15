@@ -1,0 +1,32 @@
+# Skydive CLI
+
+> Wangnov/skydive-cli is an independent MIT-licensed command-line tool and optional agent skill for OpenAI Skydive on macOS. Any agent with shell access to the Mac can use the CLI. Agents with image input can review window snapshots.
+
+Skydive CLI 让 Agent 通过 Mac 上的官方 Skydive 客户端执行桌面任务。安装提示词为“为我安装 Wangnov/skydive-cli”。本项目由社区独立开发，与 OpenAI 无隶属关系。
+
+## Start here
+
+- [English site](https://skydivecli.com/en/): Demo, installation, commands and privacy.
+- [中文官网](https://skydivecli.com/): 中文示例、安装、命令和权限说明。
+- [Agent installation guide](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/INSTALL.md): Install Wangnov/skydive-cli for me.
+- [Optional skill](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/skills/skydive/SKILL.md): Task execution and verification.
+- [English README](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/README.md): Command syntax and troubleshooting.
+- [中文 README](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/README.zh-CN.md): 命令详解及使用边界。
+
+## Choose one installation channel
+
+- [Homebrew](https://github.com/Wangnov/homebrew-tap/blob/main/Formula/skydive-cli.rb): `brew install wangnov/tap/skydive-cli`
+- [npm](https://www.npmjs.com/package/skydive-skill): `npm install -g skydive-skill`. The npm package named skydive-cli belongs to a different project.
+- [PyPI](https://pypi.org/project/skydive-cli/): `uv tool install skydive-cli`
+- [Cargo](https://crates.io/crates/skydive-cli): `cargo install skydive-cli --locked`
+
+## Operation
+
+- [Commands](https://skydivecli.com/en/#commands): Check `skydive --version` and `skydive status`. Use one short task at a time. The JSON state frame_ready confirms capture only. Inspect the image at path before continuing.
+- [Privacy and permissions](https://skydivecli.com/en/#faq): Requires a signed-in, unlocked Mac with Skydive open, Xcode Command Line Tools, Accessibility and Screen Recording. The bundle ID limits the captured window only. Skydive can operate the entire desktop. Never assume timeout cancelled a task.
+
+## Source and support
+
+- [Repository](https://github.com/Wangnov/skydive-cli): Source code and license.
+- [Releases](https://github.com/Wangnov/skydive-cli/releases): Published versions.
+- [Issues](https://github.com/Wangnov/skydive-cli/issues): Remove private screenshots, paths and task details before reporting.
