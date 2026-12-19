@@ -16,7 +16,7 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 ## Install v0.3.0
 
 - [macOS universal and Windows x64 archives](https://github.com/Wangnov/skydive-cli/releases/tag/v0.3.0)
-- On macOS check the package version before using one of these alternatives.
+- Read [INSTALL.md](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/INSTALL.md) first. Install the CLI and matching skill for the current host. Prefer a verified release archive. npm and PyPI include native programs for both systems. Cargo requires a native build toolchain. Homebrew is for Mac only.
 
 - [Homebrew](https://github.com/Wangnov/homebrew-tap/blob/main/Formula/skydive-cli.rb): `brew install wangnov/tap/skydive-cli`
 - [npm](https://www.npmjs.com/package/skydive-skill): `npm install -g skydive-skill`. The npm package named skydive-cli belongs to a different project.

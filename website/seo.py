@@ -21,8 +21,8 @@ def head(en: bool) -> str:
     url = PAGES[lang]
     title = ('Skydive CLI | OpenAI Skydive on Mac and Windows' if en
              else 'Skydive CLI | 在 Mac 和 Windows 上调用 OpenAI Skydive')
-    desc = ('Run Skydive tasks on macOS or Windows. Retrieve matched JSON replies directly from the local task database.' if en else
-            '在 macOS 或 Windows 上调用 Skydive，派发桌面任务，从本地任务数据库读取匹配的 JSON 回复。')
+    desc = ('Ask your agent to install Skydive CLI on macOS or Windows x64. Retrieve matched JSON replies directly from the local task database.' if en else
+            '一句话让 Agent 在 macOS 或 Windows x64 安装并调用 Skydive CLI，派发桌面任务，从本地任务数据库读取匹配的 JSON 回复。')
     social = SITE + 'assets/social' + ('-en' if en else '') + '.png'
     alt = ('Skydive CLI. You direct your agent. It directs Skydive.' if en
            else 'Skydive CLI。你指挥 Agent，它指挥 Skydive。')
@@ -58,7 +58,7 @@ def head(en: bool) -> str:
         {'@type': 'SoftwareApplication', '@id': app, 'name': 'Skydive CLI',
          'url': SITE, 'description': desc, 'operatingSystem': ['macOS', 'Windows x64'],
          'applicationCategory': 'DeveloperApplication', 'applicationSubCategory': 'Command-line utility',
-         'softwareRequirements': 'Skydive in ChatGPT for Mac or Windows',
+         'softwareVersion': '0.3.0', 'softwareRequirements': 'Skydive in ChatGPT for Mac or Windows',
          'installUrl': url + '#install', 'license': license_url, 'isAccessibleForFree': True,
          'screenshot': SITE + 'assets/step1.webp', 'sameAs': [REPO, *PACKAGES.values()],
          'author': {'@type': 'Person', 'name': 'Wangnov', 'url': 'https://github.com/Wangnov'}},
@@ -100,7 +100,7 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 ## Install v0.3.0
 
 - [macOS universal and Windows x64 archives]({REPO}/releases/tag/v0.3.0)
-- On macOS check the package version before using one of these alternatives.
+- Read [INSTALL.md]({RAW}INSTALL.md) first. Install the CLI and matching skill for the current host. Prefer a verified release archive. npm and PyPI include native programs for both systems. Cargo requires a native build toolchain. Homebrew is for Mac only.
 
 - [Homebrew]({PACKAGES["Homebrew"]}): `brew install wangnov/tap/skydive-cli`
 - [npm]({PACKAGES["npm"]}): `npm install -g skydive-skill`. The npm package named skydive-cli belongs to a different project.

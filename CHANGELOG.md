@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- One prompt installs the native CLI and matching skill on macOS 14+ or Windows x64 using the agent guide and platform installers.
+- npm now bundles both native binaries. PyPI provides platform wheels. Cargo builds the native client on both platforms. Homebrew remains available on macOS.
+- Setup preserves modified skills and checks existing commands. macOS snapshots remain optional. Installation never sends a task.
+
 ## 0.2.1
 
 - macOS restores opt-in `skydive frame BUNDLE_ID TASK` and `skydive frame screen TASK`. A matched, completed task and an idle client are required. The default text commands never take screenshots.

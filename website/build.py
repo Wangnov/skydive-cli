@@ -10,8 +10,8 @@ def page(en):
     def t(zh,eng):return eng if en else zh
     lang=t('zh-CN','en')
     home=t('/','/en/')
-    lead=t('你指挥 Agent，','You direct your agent.')
-    second=t('它指挥 Skydive。','It directs Skydive.')
+    lead=t('一句话，让 Agent','Any agent. One prompt.')
+    second=t('调用 Skydive。','Skydive.')
     prompt=t('为我安装 Wangnov/skydive-cli','Install Wangnov/skydive-cli for me')
     hint=t('复制这句话，发给你的 Agent','Copy this prompt and send it to your agent')
     readme=git+t('/blob/main/README.zh-CN.md','#readme')
@@ -22,9 +22,9 @@ def page(en):
         return f'<button class="copy" aria-label="{t("复制命令","Copy command")} {escape(cmd)}"><code>{escape(cmd)}</code>{icon("copy")}</button>'
     def selector(key,items):
         return f'<div class="switch" data-key="{key}">'+''.join(f'<button aria-pressed="{str(i==0).lower()}" data-cmd="{escape(cmd)}">{label}</button>' for i,(label,cmd) in enumerate(items))+'</div>'+copy(items[0][1])
-    methods=[('Homebrew','brew install wangnov/tap/skydive-cli'),('npm','npm install -g skydive-skill'),('PyPI','uv tool install skydive-cli'),('Cargo','cargo install skydive-cli --locked')]
+    methods=[('npm','npm install -g skydive-skill'),('Homebrew','brew install wangnov/tap/skydive-cli'),('PyPI','uv tool install skydive-cli'),('Cargo','cargo install skydive-cli --locked')]
     hosts=[('Codex','codex'),('Antigravity','antigravity'),('Claude Code','claude'),('Antigravity CLI','agy'),(t('其他','Other'),'other')]
-    def skillcmd(agent):return "" if agent=="other" else 'bash "$(brew --prefix skydive-cli)/share/skydive-cli/install-skill.sh" '+agent
+    def skillcmd(agent):return "" if agent=="other" else 'bash install.sh '+agent+' --skill-only'
     steps=[
         (t('在计算器里算 246 加 137','Calculate 246 plus 137'),
          t('打开计算器计算 246 加 137，只返回数字','Open Calculator, add 246 and 137 and return only the number'),
@@ -44,6 +44,7 @@ def page(en):
         ("frame com.apple.calculator '"+task+"'",t('仅 Mac。派发新任务，完成后截取计算器窗口，返回本机 PNG 路径。可能需要录屏权限。','Mac only. Submit a new task and save the Calculator window as a local PNG on completion. May require Screen Recording permission.')),
         ('result ID',t('立即查询该任务的当前状态或回复。','Check the recorded reply or state immediately.'))]
     faq=[
+        (t('支持哪些系统？','Which systems are supported?'),t('支持 macOS 14 及以上的 Apple Silicon 和 Intel 机型，以及 Windows 10 22H2 及以上的 x64 电脑。暂不支持 Linux、WSL 和 Windows ARM。','Use macOS 14+ on Apple Silicon or Intel, or Windows 10 22H2+ on x64. Linux, WSL and Windows ARM are unsupported.')),
         (t('我的 Agent 能用吗？','Will it work with my agent?'),
          t('能在 Mac 或 Windows x64 电脑上执行命令的 Agent 可以使用 CLI。可按需安装 Skill。','Any agent with shell access to a Mac or x64 Windows PC can use the CLI. The skill is optional.')),
         (t('这是官方工具吗？','Is this an official OpenAI tool?'),
@@ -70,16 +71,17 @@ def page(en):
 <section class="wrap block" id="demo"><div class="sectionhead"><h2>{t('核对结果，再继续','Check the reply before continuing')}</h2><span>{t('两步示例 · macOS 计算器','Two steps in macOS Calculator')}</span></div>
 <div class="replay" aria-live="polite">{stephtml}</div></section>
 <section class="wrap block split" id="install"><div><h2>{t('开始使用','Get started')}</h2><p>{t('在 ChatGPT 中打开 Skydive 并完成设置。它能看到和操作桌面。自动派发需要 Mac 辅助功能权限，部分 Windows 电脑需要管理员终端。','Open Skydive in ChatGPT and complete setup. Skydive can see and control the desktop. Submission uses Mac Accessibility and may require an elevated Windows terminal.')}</p>
-<a class="out" href="{git}/releases/tag/v0.3.0">{t('下载 Mac 或 Windows 版','Download for Mac or Windows')}{icon('arrow-up-right')}</a>
+<a class="out" id="download" href="{git}/releases/tag/v0.3.0">{t('下载 Mac 或 Windows 版','Download for Mac or Windows')}{icon('arrow-up-right')}</a>
+<p><a href="{git}/releases/tag/v0.3.0">{t('所有平台和 SHA256SUMS','All platforms and SHA256SUMS')}</a></p>
 <p>{t('没有自动派发权限时，可以用 prepare 手动提交。','Use prepare for manual submission when needed.')}</p></div>
 <div class="setup"><h3>{t('让 Agent 安装','Ask your agent to install it')}</h3>
 <p>{hint}</p>{ask()}
-<p>{t('Agent 可按仓库指南安装 CLI，按需添加 Skill，并检查版本和连接状态。系统授权由你完成。','Your agent can follow the repository guide, install the CLI and optional skill, then check the version and connection. Review system permissions yourself.')}</p>
+<p>{t('Agent 会识别平台，安装 CLI 和对应 Skill，检查版本与状态。系统授权由你完成。','Your agent selects the platform, installs the CLI and matching skill, then checks version and status. Review system permissions yourself.')}</p>
 <a class="out" href="{git}/blob/main/INSTALL.md">{t('查看安装指南','Read the installation guide')}{icon('arrow-up-right')}</a>
 <details class="manual"><summary>{t('手动安装','Install manually')}{icon('plus')}</summary><div>
-<h3>{t('Mac 包管理器','Mac package managers')}</h3><p>{t("请先确认渠道已提供 0.3.0。","Check for version 0.3.0 before installing.")}</p>{selector("cli",methods)}
+<h3>{t('包管理器','Package managers')}</h3><p>{t("npm 与 PyPI 自带原生程序，Cargo 需要构建工具，Homebrew 仅限 Mac。","npm and PyPI include native binaries. Cargo needs build tools. Homebrew is Mac only.")}</p>{selector("cli",methods)}
 <h3>{t('选装 Skill','Add the optional skill')}</h3>{selector("skill",[(name,skillcmd(a)) for name,a in hosts])}
-<p id="skillnote">{t('以上命令适用于 Homebrew 安装。已有 Skill 不会被覆盖。','This command uses the Homebrew installation. Existing skills are preserved.')}</p>
+<p id="skillnote">{t('在解压后的 Mac 发布包目录中执行。将保留自定义 Skill。','Run inside the extracted Mac release. Custom skills are preserved.')}</p>
 <a class="out" href="{git}/tree/main/skills/skydive">{t('查看 Skill 源文件','View the skill file')}{icon('arrow-up-right')}</a></div></details></div></section>
 <section class="wrap block split" id="commands"><div><h2>{t('命令速查','Commands')}</h2><p>{t('标准输出为 JSON。一次派发一个任务，先核对结果，再继续执行。','All commands return JSON. Submit one task at a time and verify each result.')}</p><a class="out" href="{readme}">README {icon("arrow-up-right")}</a></div><div class="rows">{''.join(f'<div><code>skydive {cmd}</code><p>{note}</p></div>' for cmd,note in commands)}</div></section>
 <section class="wrap block split" id="faq"><h2>{t('常见问题','FAQ')}</h2><div>{''.join(f'<details><summary>{q}{icon("plus")}</summary><p>{a}</p></details>' for q,a in faq)}</div></section>

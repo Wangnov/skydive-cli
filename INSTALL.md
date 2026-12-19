@@ -1,84 +1,74 @@
 # Install Skydive CLI 0.3.0
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [GitHub Release](https://github.com/Wangnov/skydive-cli/releases/tag/v0.3.0)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Latest stable release](https://github.com/Wangnov/skydive-cli/releases/latest)
 
-## For an installing agent
+## For the installing agent
 
-Confirm the platform and check for an existing command with `type -a skydive` on Mac or `Get-Command skydive -All` in PowerShell. Verify its origin. Preserve unrelated executables and existing skill edits. Choose one installation method. Never change UAC, grant privacy permissions or submit a desktop task during installation.
+1. Work on the user's local desktop OS. Identify the OS, CPU and your host. Use macOS 14+ (Apple Silicon or Intel) or native Windows x64 (Windows 10 22H2 or later, .NET Framework 4.8). On Linux, WSL, Windows ARM, a container or a remote shell without access to the target desktop, explain the limitation. Do not install a random same-name package.
+2. Inspect `type -a skydive` or `Get-Command skydive -All` and verify ownership before running an existing command. Upgrade an existing managed install through its original manager. For Homebrew use `brew update` then `brew upgrade wangnov/tap/skydive-cli` if needed. Never overwrite an unrelated executable or a modified skill. For a direct install, prefer the release archive below. Do not install a second copy.
+3. Select the agent identifier for the current host. Codex uses `codex`, Claude Code uses `claude`, Antigravity uses `antigravity`, Antigravity CLI uses `agy`. For other hosts use `none` and copy the bundled `skills/skydive` only to a known supported skill directory. A shell-capable agent can always call the CLI directly.
+4. Install once. Use the matching skill from the same release. If upgrading through a package manager, run the archive installer in skill-only mode. If a manager lags, report the installed and available versions instead of silently mixing them.
+5. Resolve the final path, run `skydive --version` and `skydive status` only. Report version, path, skill location and readiness separately. If needed reopen the terminal or agent session to pick up PATH and skill changes. **Never submit a test task, capture a screen, log in, raise privileges or change security settings during installation.**
 
-Use an unlocked desktop with access to [Skydive](https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows). Let the user complete setup in the ChatGPT app. Skydive can see and operate other apps. The CLI uses the local database for replies. Text replies need no Screen Recording permission. Only optional macOS `frame` snapshots may need it. Do not request capture access during installation.
+## Verified release archive
 
-## GitHub release
-
-Download the archive for your platform and `SHA256SUMS` from the [release](https://github.com/Wangnov/skydive-cli/releases/tag/v0.3.0). Compare the exact archive name and checksum before unpacking. These builds have no publisher signature. If your OS blocks an unverified binary, review and build the source locally.
-
-### Windows x64
-
-Windows 10 22H2 or later with .NET Framework 4.8 and the system SQLite library. In PowerShell from your download folder, use a fresh destination.
-
-```powershell
-Get-FileHash .\skydive-windows-x64.zip -Algorithm SHA256
-# Compare against SHA256SUMS before continuing.
-Expand-Archive .\skydive-windows-x64.zip .\skydive-0.3.0
-$bin = Join-Path $HOME '.local\bin'
-New-Item -ItemType Directory -Path $bin -Force | Out-Null
-[IO.File]::Copy((Resolve-Path .\skydive-0.3.0\skydive.exe).Path, (Join-Path $bin 'skydive.exe'), $false)
-$env:Path = "$bin;$env:Path"
-skydive --version
-skydive status
-```
-
-The PATH change applies to this shell. Add the folder to your user PATH if needed. The app may run at a higher integrity level. Use `prepare` with manual submission and `wait` for a standard-user workflow. Automatic dispatch may need the same user's administrator terminal. Review the program before using elevated privileges.
+Use the [latest release API](https://api.github.com/repos/Wangnov/skydive-cli/releases/latest) to resolve a single stable tag. The examples below pin [v0.3.0](https://github.com/Wangnov/skydive-cli/releases/tag/v0.3.0). Replace `codex` with your host ID. No Node, Python, Rust or compiler is required. Inspect scripts before executing. Checksums detect corrupted downloads. These binaries do not have publisher signatures. Respect local execution policy.
 
 ### macOS
 
-The universal binary supports Apple Silicon and Intel. Check that the official app supports your Mac. The executable is ad-hoc signed for local use, without notarization.
-
-```sh
-shasum -a 256 skydive-macos-universal.tar.gz
-# Compare against SHA256SUMS before continuing.
-mkdir skydive-0.3.0 && tar xzf skydive-macos-universal.tar.gz -C skydive-0.3.0
-mkdir -p "$HOME/.local/bin"
-test ! -e "$HOME/.local/bin/skydive" && test ! -L "$HOME/.local/bin/skydive" && install -m 755 skydive-0.3.0/skydive "$HOME/.local/bin/skydive"
-export PATH="$HOME/.local/bin:$PATH"
-skydive --version
-skydive status
+```bash
+(
+  set -eu
+  dir=$(mktemp -d)
+  cd "$dir"
+  base=https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0
+  file=skydive-macos-universal.tar.gz
+  curl -fLSs "$base/$file" -o "$file"
+  curl -fLSs "$base/SHA256SUMS" -o SHA256SUMS
+  grep -F "  $file" SHA256SUMS | shasum -a 256 -c -
+  tar -xzf "$file"
+  bash install.sh codex
+)
 ```
 
-For automatic submission the terminal or agent host needs Accessibility. Restart that host after granting permission. Use `prepare`, `wait` and `result` without UI automation privileges.
+For a managed CLI, substitute `bash install.sh codex --skill-only`. Direct installs use `$HOME/.local/bin/skydive`. If needed the installer adds the directory to the user's zsh or bash login profile. Use the absolute path in the current session.
 
-## Build from source
+### Windows x64
 
-```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/Wangnov/skydive-cli.git
-cd skydive-cli
+```powershell
+$ErrorActionPreference = 'Stop'
+$dir = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+New-Item -Type Directory -Path $dir | Out-Null
+$base = 'https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0'
+$file = 'skydive-windows-x64.zip'
+$zip = Join-Path $dir $file
+Invoke-WebRequest "$base/$file" -OutFile $zip -UseBasicParsing
+Invoke-WebRequest "$base/SHA256SUMS" -OutFile "$dir\SHA256SUMS" -UseBasicParsing
+$hash = (Get-FileHash -LiteralPath $zip).Hash
+if ((Get-Content "$dir\SHA256SUMS") -notcontains "$hash  $file") { throw 'Checksum mismatch' }
+Expand-Archive -LiteralPath $zip -DestinationPath "$dir\release"
+& "$dir\release\install.ps1" -Agent codex
 ```
 
-On macOS with Xcode Command Line Tools, run `make test` and `make install`. On Windows with the .NET Framework 4.8 SDK, run `.\windows\build.ps1 -Tests` and `.\windows\build.ps1 -Install`. Neither installer overwrites an existing executable.
+For a managed CLI add `-SkillOnly`. The installer adds `$HOME\.local\bin` to the user PATH. It recognizes official 0.2.0 and 0.2.1 Windows archives by SHA-256. If execution policy blocks a script, use a supported package manager or copy the verified executable and skill manually without overwriting custom files.
 
-### Mac package channels
+## Other channels
 
-The npm, Python and Cargo wrappers still use system Swift. The Homebrew formula builds from source. Package registries can lag GitHub Releases. Verify that the channel offers 0.3.0 before installing, then pick one.
+Choose one. npm and PyPI include the native programs. Cargo builds from source and needs Xcode Command Line Tools on Mac or Visual Studio Build Tools with the .NET Framework 4.8 SDK on Windows. Homebrew is Mac only.
 
 ```sh
-brew install wangnov/tap/skydive-cli
 npm install -g skydive-skill
 uv tool install skydive-cli
 cargo install skydive-cli --locked
+brew install wangnov/tap/skydive-cli
 ```
 
-The npm name `skydive-cli` belongs to an unrelated project. To pin the exact Mac wrapper from GitHub, install the downloaded `.tgz` via `npm install -g ./skydive-skill-0.3.0.tgz` or the wheel via `uv tool install ./skydive_cli-0.3.0-py3-none-any.whl`.
+The npm name `skydive-cli` is unrelated. For a local source build use `make` on macOS or `.\windows\build.ps1` on Windows. To remove the CLI, use its package manager or remove the exact direct binary and its adjacent checksum file. Keep shared PATH entries, custom skills and official client data intact.
 
-## Verify, upgrade or remove
+## Readiness
 
-Run `skydive --version` and `skydive status` from the actual agent shell. Report path, version, skill installation, `ready`, and `result_store` separately. If several Skydive profiles exist, do not delete any to force a match.
-
-For the optional skill, use `bash install-skill.sh codex` from the Mac archive or source root. Replace `codex` with `claude`, `antigravity` or `agy` as appropriate. Windows users can copy `skills\skydive` from the archive into the host's supported skill directory. For Codex that is `$HOME\.agents\skills\skydive`. Compare existing copies first. Restart the agent session.
-
-When upgrading, identify the old command, preserve it or uninstall through the original channel, then install one version. For removal, uninstall via the package manager or remove the exact executable you installed. Optional skill and local tickets can be removed separately. Leave the official database intact.
+An installed CLI can report `ready=false`. Let the user open Skydive in the ChatGPT desktop app, complete setup and keep the desktop unlocked. Automatic submission needs Mac Accessibility or compatible Windows UI privileges. If only `result_store` is true, manual submission with `prepare` and retrieval with `wait` are possible. Screen Recording may be needed for optional Mac snapshots only.
 
 ## 中文速查
 
-先核对已有命令，按平台下载 GitHub 发布包及 SHA256SUMS。Windows 用 Get-FileHash，Mac 用 shasum。核对后解压，避免覆盖同名命令。Mac 的包管理器版本可能滞后，请确认版本为 0.3.0。Windows 请用 x64 压缩包或源码构建。系统权限由用户决定，安装时不要发送真实桌面任务。
-
-先看 `result_store` 能否读取结果，再看 `ready` 能否自动提交。Windows 普通终端可以使用 `prepare` 生成请求，手动提交一次后用 `wait` 取回结果。详见[中文说明](README.zh-CN.md)。
+让 Agent 在本机识别系统、处理器和宿主，优先使用同一稳定版的压缩包和 SHA256SUMS。已有包管理器安装时沿用原渠道，只更新对应 Skill。Mac 运行 `bash install.sh codex`，Windows x64 运行 `.\install.ps1 -Agent codex`。将 codex 换成 claude、antigravity 或 agy 即可适配其他宿主。保留自定义文件。安装后只检查路径、版本、Skill 和状态，不派发任务，不自动授权。安装成功与客户端可派发是两件事。

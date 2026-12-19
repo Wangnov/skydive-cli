@@ -2,21 +2,37 @@
 
 [English](README.md) · [安装指南](INSTALL.md) · [下载版本](https://github.com/Wangnov/skydive-cli/releases) · [可选 Skill](skills/skydive/SKILL.md)
 
-在 macOS 或 Windows 终端向 OpenAI Skydive 派发桌面任务，从本地任务数据库读取回复，以 JSON 返回给调用方。
+**一句话，让你的 Agent 调用 Skydive。**
 
-**v0.3.0** 默认仍从 SQLite 读取文本回执。Mac 上存在多个账号目录时，CLI 会检查 Skydive 打开的任务库，无法唯一确定时停止派发。
-
-在 Mac 上需要看图验收时，可用 `skydive frame com.apple.calculator '计算 246 加 137，保留结果画面'`。这会派发一次新任务。对应任务完成且客户端空闲后，若返回 `state=frame_ready`，请打开 `path` 指向的本机 PNG。它只记录截图时的桌面状态，文本回执可另用 `result ID` 查询。只有明确授权截取主屏时才用 `screen` 替代应用标识。找不到目标窗口会报错。图片保存在本机任务凭据目录，直到手动删除。Windows 仅支持文本回执。
-
-## 安装
-
-将下面这句话发给 Agent，让它按照 [INSTALL.md](INSTALL.md) 操作。
+把下面这句话发给 Codex、Claude Code、Antigravity 或其他能在本机执行命令的 Agent。
 
 ```text
 为我安装 Wangnov/skydive-cli
 ```
 
-也可以下载 [macOS 通用版](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-macos-universal.tar.gz) 或 [Windows x64 版](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-windows-x64.zip)。按发布页提供的校验值核对下载文件。系统要求、源码构建和其他安装方式见[安装指南](INSTALL.md)。
+**负责安装的 Agent 请先读 [INSTALL.md](INSTALL.md)**。识别系统、现有安装和当前宿主，安装对应 CLI 与 Skill，分别报告版本和就绪状态。安装期间不要派发桌面任务。
+
+## 系统支持
+
+| 系统 | CLI 与 Skill | 可选截图 |
+|---|---|---|
+| macOS 14 及以上 · Apple Silicon 和 Intel | [通用版](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-macos-universal.tar.gz) | 应用窗口或主屏 |
+| Windows 10 22H2 及以上 · x64 | [Windows 压缩包](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-windows-x64.zip) | 仅文本回执 |
+
+两个平台均可向 OpenAI Skydive 派发桌面任务，从本地 SQLite 读取匹配回复并返回 JSON。没有 Skill 的 Agent 也能直接调用 CLI。暂不支持 Linux、WSL 和原生 Windows ARM。
+
+## 手动安装
+
+[核对发布包校验值](INSTALL.md)，或选择以下任一渠道。npm 和 PyPI 自带原生程序，Cargo 需要对应平台的构建工具，Homebrew 仅适用于 Mac。
+
+```sh
+npm install -g skydive-skill
+uv tool install skydive-cli
+cargo install skydive-cli --locked
+brew install wangnov/tap/skydive-cli
+```
+
+## 使用 Skydive
 
 先在 ChatGPT 桌面端打开 Skydive，自行完成首次设置并解锁桌面。CLI 通过 Mac 辅助功能或 Windows UI Automation 提交指令，读取文本无需录屏权限，可选截图可能需要录屏权限。**Skydive 本身可以查看和操作桌面。** 请收起敏感窗口，避免提交机密信息。
 
@@ -53,6 +69,8 @@ skydive wait $t.id
 ```
 
 Windows 自动派发需要有权访问官方输入框的终端，部分机器需要同一账号下的管理员 PowerShell。请先检查源码。程序不会自动提权。macOS 自动派发需要给终端或 Agent 宿主辅助功能权限。两个平台的结果读取均不依赖界面权限。
+
+在 Mac 上需要看图验收时，可用 `skydive frame com.apple.calculator '计算 246 加 137，保留结果画面'`。这会派发一次新任务。对应任务完成且客户端空闲后，若返回 `state=frame_ready`，请打开 `path` 指向的本机 PNG。它只记录截图时的桌面状态，文本回执可另用 `result ID` 查询。只有明确授权截取主屏时才用 `screen` 替代应用标识。找不到目标窗口会报错。图片保存在本机任务凭据目录，直到手动删除。Windows 仅支持文本回执。
 
 ## 如何判断结果可信
 

@@ -33,14 +33,32 @@ for(const b of document.querySelectorAll('.next')) b.onclick=()=>{
   both.forEach(s=>s.hidden=!s.hidden);
   $('.step:not([hidden]) .next').focus({preventScroll:true});
 };
+const platform=navigator.userAgentData?.platform || navigator.platform || '';
+const windows=/^Win/.test(platform);
+const mac=/^Mac/.test(platform) && navigator.maxTouchPoints<2;
+const download=$('#download');
+function selectDownload(win) {
+  const file=win?'skydive-windows-x64.zip':'skydive-macos-universal.tar.gz';
+  download.href='https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/'+file;
+  download.firstChild.nodeValue=(en?'Download for ':'下载 ')+(win?'Windows x64':'macOS');
+}
+if(mac)selectDownload(false);
+if(windows){
+  const brew=[...document.querySelectorAll('[data-key=cli] button')].find(b=>b.textContent==='Homebrew');
+  brew.hidden=true;
+  if(navigator.userAgentData?.getHighEntropyValues) {
+    navigator.userAgentData.getHighEntropyValues(['architecture','bitness']).then(info=>{
+      if(info.architecture==='x86' && info.bitness==='64')selectDownload(true);
+    }).catch(()=>{});
+  } else if(/Win64|x64/.test(navigator.userAgent) && !/ARM/i.test(navigator.userAgent))selectDownload(true);
+}
 function update() {
   const cli=$('[data-key=cli] [aria-pressed=true]');
   const skill=$('[data-key=skill] [aria-pressed=true]');
-  const brew=cli.textContent==='Homebrew';
-  const src=skill.dataset.cmd.split(' ').pop();
+  const src=skill.dataset.cmd.split(' ')[2];
   const other=!src;
   $('[data-key=skill] + button').hidden=other;
-  const cmd=other?'':brew ? skill.dataset.cmd : 'git clone https://github.com/Wangnov/skydive-cli.git && bash skydive-cli/install-skill.sh '+src;
+  const cmd=other?'':windows?'.\\install.ps1 -Agent '+src+' -SkillOnly':skill.dataset.cmd;
   for(const [key,value] of [['cli',cli.dataset.cmd],['skill',cmd]]){
     const b=$('[data-key='+key+'] + .copy');
     if(b.firstElementChild.textContent!==value){
@@ -50,13 +68,14 @@ function update() {
     }
     b.setAttribute('aria-label',(en?'Copy command ':'复制命令 ')+value);
   }
-  $('#skillnote').textContent=other?(en?'If your agent supports skills, copy the skydive folder into its skills directory. Otherwise call the CLI directly.':'如果宿主支持 Skill，把 skydive 文件夹复制到它的技能目录即可。也可以直接调用 CLI。'):brew?(en?'Uses the Homebrew installation. Existing skills are preserved.':'使用 Homebrew 安装目录。已有 Skill 不会被覆盖。'):(en?'Run from a folder without a skydive-cli checkout. Restart your agent after installation.':'请在没有 skydive-cli 同名目录的位置运行，安装后重启 Agent 会话。');
+  $('#skillnote').textContent=other?(en?'Copy skills/skydive to a supported skill directory, or call the CLI directly.':'把 skills/skydive 复制到宿主技能目录，或直接调用 CLI。'):windows?(en?'Run in PowerShell inside the extracted Windows archive.':'在解压后的 Windows 发布包目录中使用 PowerShell 执行。'):(en?'Run inside the extracted Mac release. Custom skills are preserved.':'在解压后的 Mac 发布包目录中执行。将保留自定义 Skill。');
 }
 for(const b of document.querySelectorAll('.switch button')) b.onclick=()=>{
   for(const item of b.parentElement.children)item.setAttribute('aria-pressed',String(item===b));
   update();
 };
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+update();
 const hero=$('.hero'), sky=$('.sky'), lead=$('.lead'), down=$('.down');
 let pending=false;
 function paint(){

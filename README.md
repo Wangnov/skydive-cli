@@ -2,21 +2,37 @@
 
 [简体中文](README.zh-CN.md) · [Install](INSTALL.md) · [Releases](https://github.com/Wangnov/skydive-cli/releases) · [Optional skill](skills/skydive/SKILL.md)
 
-Send one desktop task to OpenAI Skydive from a shell on macOS or Windows. Get JSON back from the local task database. Your agent can use the reply to decide what to verify next.
+**Any agent. One prompt. Skydive.**
 
-**v0.3.0** keeps SQLite text replies as the default. On macOS with multiple profiles, the CLI checks which task database Skydive has open. It stops if it cannot identify exactly one.
-
-For a visual check on macOS, use `skydive frame com.apple.calculator 'Calculate 246 + 137 and leave the result visible'`. This submits a new task. After the matching task finishes and Skydive is idle, open the local PNG at `path` when `state=frame_ready`. This is a desktop snapshot, independent of the text reply. Use `result ID` for the reply. Only use `screen` instead of a bundle ID with explicit permission to capture the main display. Missing windows never trigger a full-screen fallback. PNGs stay in the local ticket directory until deleted. Windows supports text replies only.
-
-## Install
-
-Ask your agent to read [INSTALL.md](INSTALL.md), or send it this prompt.
+Send this to Codex, Claude Code, Antigravity or another agent with local shell access.
 
 ```text
 Install Wangnov/skydive-cli for me
 ```
 
-Download the [macOS universal archive](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-macos-universal.tar.gz) or the [Windows x64 ZIP](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-windows-x64.zip). Verify the archive against the release checksums. See [installation and build instructions](INSTALL.md) for prerequisites and alternative channels.
+**Installing agent:** [Read INSTALL.md first](INSTALL.md). Check the local OS and existing installation, install the correct CLI and matching skill, then report version and readiness. Do not run a desktop task during setup.
+
+## Platforms
+
+| Platform | CLI and Skill | Optional frame |
+|---|---|---|
+| macOS 14+ · Apple Silicon and Intel | [Universal download](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-macos-universal.tar.gz) | Window or main screen |
+| Windows 10 22H2+ · x64 | [Windows ZIP](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-windows-x64.zip) | Text replies only |
+
+Both platforms submit desktop tasks to OpenAI Skydive and return matched SQLite replies as JSON. Agents can call the CLI without a skill. Linux, WSL and native Windows ARM are unsupported.
+
+## Manual installation
+
+[Verify the release checksums](INSTALL.md) or choose one channel. npm and PyPI ship native programs. Cargo needs platform build tools. Homebrew is for Mac.
+
+```sh
+npm install -g skydive-skill
+uv tool install skydive-cli
+cargo install skydive-cli --locked
+brew install wangnov/tap/skydive-cli
+```
+
+## Using Skydive
 
 Open Skydive in the ChatGPT desktop app. Complete setup yourself and keep the desktop unlocked. The CLI uses macOS Accessibility or Windows UI Automation to submit tasks. Text replies require no Screen Recording permission. Optional macOS snapshots may need it. **Skydive itself can see and control the desktop.** Hide sensitive windows and avoid confidential task text.
 
@@ -42,6 +58,8 @@ The last command submits a real task and uses your account quota. An example rep
 | `skydive prepare [--url] 'task'` | Produce a tagged `request` and an ID without touching the desktop. Submit that exact request once in Skydive. |
 | `skydive wait ID` | Wait for the matching completed record. |
 | `skydive result ID` | Check the same record immediately. |
+
+For a visual check on macOS, use `skydive frame com.apple.calculator 'Calculate 246 + 137 and leave the result visible'`. This submits a new task. After the matching task finishes and Skydive is idle, open the local PNG at `path` when `state=frame_ready`. This is a desktop snapshot, independent of the text reply. Use `result ID` for the reply. Only use `screen` instead of a bundle ID with explicit permission to capture the main display. Missing windows never trigger a full-screen fallback. PNGs stay in the local ticket directory until deleted. Windows supports text replies only.
 
 Use one single-line task at a time, up to 800 UTF-16 units, without leading or trailing whitespace. Preserve existing drafts. On Windows, if `state` is `access_denied` but `result_store` is true, use a standard PowerShell session as follows.
 
