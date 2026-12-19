@@ -346,6 +346,7 @@ func run() throws -> Never {
     guard AXValueGetValue(pos as! AXValue,.cgPoint,&p), AXValueGetValue(size as! AXValue,.cgSize,&s),
       s.width > 0, s.height > 0 else { return nil }
     let rect = CGRect(origin:p,size:s)
+    let pid = apps[0].processIdentifier
     var hit: E?
     var owner: pid_t = 0
     guard AXUIElementCopyElementAtPosition(app, Float(rect.midX), Float(rect.midY), &hit) == .success,
