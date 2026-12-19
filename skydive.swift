@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
-import Vision
+import SQLite3
+import CryptoKit
 
 typealias E = AXUIElement
 func get(_ e: E, _ key: String) -> AnyObject? {
@@ -37,154 +38,373 @@ func composerStep(
   return .wait
 }
 
-#if SKYDIVE_TESTS
-testComposer()
-#else
+let version = "0.2.0"
+let fm = FileManager.default
+let cliRoot = fm.homeDirectoryForCurrentUser.appendingPathComponent(
+  "Library/Application Support/SkydiveAXCLI")
+let ticketDir = cliRoot.appendingPathComponent("tickets-v1")
+let storeRoot = fm.homeDirectoryForCurrentUser.appendingPathComponent(
+  "Library/Application Support/com.openai.sky.dive/Tasks")
 
+struct Problem: LocalizedError {
+  let message: String
+  init(_ message: String) { self.message = message }
+  var errorDescription: String? { message }
+}
+func hashText(_ s: String) -> String {
+  Data(SHA256.hash(data: Data(s.utf8))).base64EncodedString()
+}
+func checkedFile(_ path: URL, directory: Bool = false, privateMode: Bool = false) throws -> stat {
+  var info = stat()
+  guard lstat(path.path, &info) == 0, info.st_uid == getuid(),
+    (info.st_mode & S_IFMT) == (directory ? S_IFDIR : S_IFREG),
+    !privateMode || info.st_mode & 0o077 == 0
+  else { throw Problem("文件类型、属主或权限异常") }
+  return info
+}
+func validID(_ id: String) -> Bool {
+  id.utf8.count == 8 && id.range(of: #"^ZK[0-9]{6}\z"#, options: .regularExpression) != nil
+}
+struct Record: Codable {
+  let id: Int64
+  let submission_id: String
+  let request: String
+  let source: String
+  let state: String
+  let title: String?
+  let reason: String?
+}
+
+// The original request and reply stay in the client. Store only correlation metadata.
+struct Ticket: Codable {
+  let id: String
+  let profile: String
+  let before: Int64
+  let requestHash: String
+  let tag: String
+  let url: Bool
+  var row: Int64?
+  var submission: String?
+
+  static func make(_ task: String, url: Bool, store: TaskDB) throws -> (Ticket, String) {
+    var id: String
+    repeat { id = "ZK" + String(Int.random(in: 100000...999999)) }
+    while fm.fileExists(atPath: ticketDir.appendingPathComponent(id + ".json").path)
+    let tag = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(16))
+    let value = url ? "<original URL>" : "<answer>"
+    let request = task + " Finish by setting the task title to exactly 'OK \(value) \(tag)'. "
+      + "Replace the angle-bracket placeholder with the exact single-line answer. "
+      + "On failure set title 'NO <reason> \(tag)'. Use the task title only. "
+      + "Do not draw, speak, type or paste the reply into any app."
+    let ticket = Ticket(id: id, profile: store.profile, before: try store.highWater(),
+                        requestHash: hashText(request), tag: tag, url: url)
+    return (ticket, request)
+  }
+  func save(first: Bool, in dir: URL = ticketDir) throws {
+    let path = dir.appendingPathComponent(id + ".json")
+    let bytes = try JSONEncoder().encode(self)
+    if first { try bytes.write(to: path, options: .withoutOverwriting) }
+    else { try bytes.write(to: path, options: .atomic) }
+  }
+  static func load(_ id: String, in dir: URL = ticketDir) throws -> Ticket {
+    guard validID(id) else { throw Problem("无效任务编号") }
+    let path = dir.appendingPathComponent(id + ".json")
+    let info = try checkedFile(path, privateMode: true)
+    guard info.st_size < 16384 else { throw Problem("派发记录过大") }
+    let t = try JSONDecoder().decode(Ticket.self, from: Data(contentsOf: path))
+    guard t.id == id, t.before >= 0, t.tag.utf8.count == 16, t.tag.allSatisfy(\.isHexDigit),
+      (t.row == nil) == (t.submission == nil)
+    else { throw Problem("派发记录不匹配") }
+    return t
+  }
+  func decode(_ record: Record) -> (String, String?) {
+    let failed = ["failed", "cancelled", "canceled", "stopped", "error", "interrupted"]
+    if failed.contains(record.state) || failed.contains(record.reason ?? "") { return ("failed", nil) }
+    guard record.state == "done" else { return ("pending", nil) }
+    let title = record.title ?? ""
+    let end = " " + tag
+    let ok = title.hasPrefix("OK ")
+    guard title.utf8.count <= 65536, title.count > 3 + end.count,
+      ok || title.hasPrefix("NO "), title.hasSuffix(end),
+      title.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
+    else { return ("unverified", nil) }
+    let raw = String(title.dropFirst(3).dropLast(end.count))
+    guard !raw.isEmpty, raw.trimmingCharacters(in: .whitespaces) == raw, !raw.contains(tag),
+      !["<answer>", "<original URL>", "<reason>"].contains(raw)
+    else { return ("unverified", nil) }
+    if ok && url {
+      guard !raw.contains("\\"), raw.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+        let parts = URLComponents(string: raw),
+        ["http", "https"].contains(parts.scheme?.lowercased() ?? ""), !(parts.host ?? "").isEmpty
+      else { return ("unverified", nil) }
+    }
+    return (ok ? "result" : "failed", raw)
+  }
+}
+
+final class TaskDB {
+  private let db: OpaquePointer
+  private let file: URL
+  let profile: String
+  static let invalid = Problem("Skydive 任务库不可用，需唯一的活动配置和 schema 4。")
+  static func identity(_ file: URL) throws -> String {
+    let info = try checkedFile(file)
+    return hashText("\(file.path)\n\(info.st_dev):\(info.st_ino)")
+  }
+  init(root: URL = storeRoot) throws {
+    _ = try checkedFile(root, directory: true)
+    let names = try fm.contentsOfDirectory(atPath: root.path).filter {
+      $0.utf8.count == 64 && $0.allSatisfy(\.isHexDigit)
+    }
+    guard names.count == 1 else { throw Self.invalid }
+    let folder = root.appendingPathComponent(names[0])
+    _ = try checkedFile(folder, directory: true)
+    for suffix in ["-wal", "-shm"] {
+      _ = try checkedFile(folder.appendingPathComponent("primary.sqlite3" + suffix))
+    }
+    file = folder.appendingPathComponent("primary.sqlite3")
+    profile = try Self.identity(file)
+    var handle: OpaquePointer?
+    guard sqlite3_open_v2(file.path, &handle, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let h = handle
+    else { sqlite3_close(handle); throw Self.invalid }
+    db = h
+    sqlite3_busy_timeout(h, 800)
+    guard sqlite3_db_readonly(h, "main") == 1,
+      sqlite3_exec(h, "PRAGMA query_only=ON; PRAGMA trusted_schema=OFF", nil, nil, nil) == SQLITE_OK,
+      try scalar("PRAGMA user_version") == 4,
+      try scalar("SELECT count(*) FROM sqlite_master WHERE name='tasks' AND type='table'") == 1,
+      try scalar("SELECT count(*) FROM pragma_table_info('tasks') WHERE (name='id' AND type='INTEGER' AND pk=1) OR (name='record' AND type='BLOB')") == 2
+    else { throw Self.invalid }
+  }
+  deinit { sqlite3_close(db) }
+  private func prepare(_ sql: String) throws -> OpaquePointer {
+    var stmt: OpaquePointer?
+    guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK, let result = stmt
+    else { throw Self.invalid }
+    return result
+  }
+  private func scalar(_ sql: String) throws -> Int64 {
+    let stmt = try prepare(sql)
+    defer { sqlite3_finalize(stmt) }
+    guard sqlite3_step(stmt) == SQLITE_ROW else { throw Self.invalid }
+    return sqlite3_column_int64(stmt, 0)
+  }
+  func highWater() throws -> Int64 { try scalar("SELECT IFNULL(MAX(id),0) FROM tasks") }
+
+  func lookup(_ ticket: Ticket) throws -> Record? {
+    guard profile == ticket.profile, try Self.identity(file) == profile,
+      try scalar("PRAGMA user_version") == 4, try highWater() >= ticket.before
+    else { throw Problem("任务库已更换或回退") }
+    let stmt = try prepare("""
+      SELECT id, record FROM tasks
+      WHERE id > ?1 AND instr(CAST(record AS TEXT), ?2) > 0
+      """)
+    defer { sqlite3_finalize(stmt) }
+    let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    guard sqlite3_bind_int64(stmt, 1, ticket.before) == SQLITE_OK,
+      sqlite3_bind_text(stmt, 2, ticket.tag, -1, transient) == SQLITE_OK
+    else { throw Self.invalid }
+    var matched: Record?
+    while true {
+      let code = sqlite3_step(stmt)
+      if code == SQLITE_DONE { break }
+      guard code == SQLITE_ROW, let ptr = sqlite3_column_blob(stmt, 1) else { throw Self.invalid }
+      let n = Int(sqlite3_column_bytes(stmt, 1))
+      guard (1...1048576).contains(n) else { throw Self.invalid }
+      let record = try JSONDecoder().decode(Record.self, from: Data(bytes: ptr, count: n))
+      if hashText(record.request) != ticket.requestHash { continue }
+      guard matched == nil, record.id == sqlite3_column_int64(stmt, 0),
+        record.source == "typed", !record.submission_id.isEmpty,
+        ticket.row == nil || (ticket.row == record.id && ticket.submission == record.submission_id)
+      else { throw Problem("任务来源、记录或提交编号不唯一或已更换") }
+      matched = record
+    }
+    if ticket.row != nil && matched == nil { throw Problem("已绑定的任务缺失或发生变化") }
+    return matched
+  }
+}
+
+#if SKYDIVE_TESTS
+umask(0o077)
+testComposer()
+try testStore()
+#else
 let args = Array(CommandLine.arguments.dropFirst())
 let command = args.first ?? "help"
-if command == "--version" { finish(["version": "0.1.2"]) }
-if ["help", "--help", "-h"].contains(command) {
-  finish([
-    "usage":
-      "skydive frame BUNDLE_ID|screen TASK | status | send TASK | result ID | wait ID | run TASK",
-    "note": "官方客户端可看到并操作当前桌面。frame 返回本机结束画面供验收，run 返回标注 OCR。",
-  ])
+if command == "--version" { finish(["version": version]) }
+if ["help","--help","-h"].contains(command) {
+  finish(["usage": "skydive status | run [--url] TASK | send [--url] TASK | prepare [--url] TASK | result ID | wait ID",
+          "note": "Replies come from the local task store. Skydive can see and control the desktop."])
 }
-let frame = command == "frame"
-guard
-  (command == "status" && args.count == 1) || (frame && args.count == 3)
-    || (args.count == 2 && ["send", "run", "wait", "result"].contains(command))
-else {
-  fail("参数错误，请查看 --help")
-}
-if frame && args[1] != "screen"
-  && args[1].range(of: "^[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+\\z", options: .regularExpression) == nil
-{
-  fail("请指定应用 Bundle ID 或 screen")
-}
-
-if ["result", "wait"].contains(command)
-  && (args[1].utf8.count != 8
-    || args[1].range(of: "^ZK[0-9]{6}$", options: .regularExpression) == nil)
-{
-  fail("无效任务编号")
-}
-if ["send", "run", "frame"].contains(command) {
+let dispatch = ["run","send","prepare"].contains(command)
+let urlMode = args.count == 3 && args[1] == "--url"
+if command == "frame" { fail("frame 已移除，请用 run、send 或 prepare") }
+if dispatch {
+  guard args.count == 2 || urlMode else { fail("参数错误，请查看 --help") }
   let task = args.last!
-  guard !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, task.utf16.count <= 800,
+  guard !task.isEmpty, task.trimmingCharacters(in: .whitespacesAndNewlines) == task,
+    !task.hasPrefix("--"), task.utf16.count <= 800,
     task.rangeOfCharacter(from: .controlCharacters.union(.newlines)) == nil
-  else { fail("请输入单行任务，最长 800 个 UTF-16 单元") }
-}
-guard AXIsProcessTrusted() else { fail("需要辅助功能权限") }
-let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.sky.dive")
-guard apps.count == 1 else { fail("请先在 ChatGPT 中打开 Skydive，确保只有一个实例") }
-let app = AXUIElementCreateApplication(apps.first!.processIdentifier)
-guard let menu = get(app, "MenuBar") else { fail("菜单不可用") }
-let bar = menu as! E
-func menus() -> [E] {
-  kids(bar).filter { str($0, "Title") == "Session" }.flatMap { kids($0) }.flatMap { kids($0) }
-}
-func press(_ e: E) -> Bool { AXUIElementPerformAction(e, "AXPress" as CFString) == .success }
-func tree(_ e: E, _ d: Int = 0) -> [E] { [e] + (d < 9 ? kids(e).flatMap { tree($0, d + 1) } : []) }
-func nodes() -> [E] { kids(app, "Windows").flatMap { tree($0) } }
-func isComposer(_ element: E) -> Bool {
-  str(element, "Role") == "AXTextArea" && str(element, "Description") == "Instructions"
-}
+  else { fail("请输入不含首尾空格的单行任务，最长 800 个 UTF-16 单元") }
+} else if ["result","wait"].contains(command) {
+  guard args.count == 2, validID(args[1]) else { fail("无效任务编号") }
+} else if command != "status" || args.count != 1 { fail("参数错误，请查看 --help") }
 
-func launcher() -> E? {
-  let matches = kids(app, "Windows").filter { str($0, "Title") == "Skydive Launcher" }
-  return matches.count == 1 ? matches[0] : nil
-}
-
-// SwiftUI can return an empty AXWindow while a scoped hit test already exposes its controls.
-// Only query the owning app. No mouse events, menu toggles, or synthetic input here.
-func fieldAtLauncher() -> E? {
-  guard CGPreflightScreenCaptureAccess(),
-    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], 0) as? [[String: Any]]
-  else { return nil }
-  let pid = apps[0].processIdentifier
-  let matches = windows.filter {
-    $0["kCGWindowOwnerPID"] as? Int32 == pid
-      && $0["kCGWindowName"] as? String == "Skydive Launcher"
-  }
-  guard matches.count == 1, let bounds = matches[0]["kCGWindowBounds"] as? NSDictionary,
-    let rect = CGRect(dictionaryRepresentation: bounds), !rect.isEmpty
-  else { return nil }
-  var hit: E?
-  var owner: pid_t = 0
-  guard AXUIElementCopyElementAtPosition(app, Float(rect.midX), Float(rect.midY), &hit) == .success,
-    let hit, AXUIElementGetPid(hit, &owner) == .success, owner == pid,
-    let input = tree(hit).first(where: isComposer),
-    AXUIElementGetPid(input, &owner) == .success, owner == pid
-  else { return nil }
-  return input
-}
-
-func field() -> E? {
-  nodes().first(where: isComposer) ?? fieldAtLauncher()
-}
-
-func submitKey() {
-  for down in [true, false] {
-    let ev = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: down)!
-    ev.flags = []
-    ev.postToPid(apps[0].processIdentifier)
-  }
-}
-func typeText(_ text: String) {
-  let u = Array(text.utf16)
-  var i = 0
-  while i < u.count {
-    var end = min(i + 16, u.count)
-    if end < u.count && (0xD800...0xDBFF).contains(u[end - 1]) { end -= 1 }
-    let part = Array(u[i..<end])
-    i = end
-    for down in [true, false] {
-      let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)!
-      e.flags = []
-      if down { e.keyboardSetUnicodeString(stringLength: part.count, unicodeString: part) }
-      e.postToPid(apps[0].processIdentifier)
+func poll(_ store: TaskDB, _ ticket: inout Ticket) throws -> Never {
+  let until = ProcessInfo.processInfo.systemUptime + (command == "send" ? 8 : 90)
+  var grace: TimeInterval?
+  while true {
+    let now = ProcessInfo.processInfo.systemUptime
+    var state = "unconfirmed"
+    if let row = try store.lookup(ticket) {
+      if ticket.row == nil {
+        ticket.row = row.id
+        ticket.submission = row.submission_id
+        try ticket.save(first: false)
+      }
+      let (status, value) = ticket.decode(row)
+      state = status
+      if state == "result" || state == "failed" {
+        var obj: [String: Any] = ["id": ticket.id, "state": state, "task_id": row.id,
+          "submission_id": row.submission_id, "request_matched": true, "source": "skydive_task_title"]
+        if let value { obj["text"] = value }
+        finish(obj, state == "result" ? 0 : 2)
+      }
+      if state == "pending" && command == "send" {
+        finish(["id": ticket.id, "state":"submitted", "task_id":row.id])
+      }
+      if state == "unverified" && grace == nil { grace = now + 2.5 }
     }
-    usleep(25000)
+    if command == "result" || now > until || now > (grace ?? .infinity) {
+      if state == "pending" && command != "result" { state = "timeout" }
+      finish(["id": ticket.id, "state":state, "warning":"没有可核对的返回值，请复查，不要自动重发。"], 2)
+    }
+    usleep(320000)
   }
 }
-func state() -> String {
-  let ns = nodes()
-  if ns.contains(where: { str($0, "Role") == "AXUnknown" && label($0) == "Working" }) {
-    return "working"
-  }
-  guard let stop = menus().first(where: { str($0, "Title") == "Stop Skydive" }),
-    let enabled = get(stop, "Enabled") as? Bool
-  else { return "unknown" }
-  return enabled ? "active" : "idle"
-}
-if command == "status" {
-  finish([
-    "state": state(), "composer": field() != nil, "screen_access": CGPreflightScreenCaptureAccess(),
-  ])
-}
-guard CGPreflightScreenCaptureAccess() else { fail("读取浮层需要屏幕录制权限") }
-let fm = FileManager.default
-let dir = fm.homeDirectoryForCurrentUser.appendingPathComponent(
-  "Library/Application Support/SkydiveAXCLI")
-do {
-  try fm.createDirectory(
-    at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-  let attributes = try fm.attributesOfItem(atPath: dir.path)
-  guard attributes[.type] as? FileAttributeType == .typeDirectory,
-    attributes[.ownerAccountID] as? UInt32 == getuid(),
-    attributes[.posixPermissions] as? Int == 0o700
-  else { fail("缓存目录须归当前用户所有，权限为 0700") }
-} catch { fail("无法创建或读取缓存目录") }
-umask(0o077)
 
-func send(_ task: String) -> String {
-  let lock = open(
-    dir.appendingPathComponent("send.lock").path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
-  guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else { fail("有其他进程正在派发") }
-  // 同步任务持锁至进程结束，避免截图前被第二条指令覆盖。
-  defer { if command == "send" { close(lock) } }
+func run() throws -> Never {
+  umask(0o077)
+  var store: TaskDB?
+  if command == "status" {
+    store = try? TaskDB()
+  } else {
+    store = try TaskDB()
+    for path in [cliRoot, ticketDir] {
+      try fm.createDirectory(at: path, withIntermediateDirectories: true, attributes: [.posixPermissions:0o700])
+      _ = try checkedFile(path, directory: true, privateMode: true)
+    }
+  }
+  var held: Int32 = -1
+  if command != "status", let db = store {
+    if !dispatch {
+      var saved = try Ticket.load(args[1])
+      do { try poll(db, &saved) }
+      catch { finish(["id":saved.id, "state":"unconfirmed", "error":error.localizedDescription],2) }
+    }
+    held = open(ticketDir.appendingPathComponent("send.lock").path, O_RDWR|O_CREAT|O_NOFOLLOW|O_CLOEXEC, 0o600)
+    guard held >= 0, flock(held, LOCK_EX|LOCK_NB) == 0 else { fail("有其他进程正在派发") }
+    if command == "prepare" {
+      let (ticket, request) = try Ticket.make(args.last!, url: urlMode, store: db)
+      try ticket.save(first: true)
+      finish(["id":ticket.id, "state":"prepared", "request":request])
+    }
+  }
+  defer { if held >= 0 { close(held) } }
+  let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.sky.dive")
+  let trusted = AXIsProcessTrusted()
+  if command == "status" && (!trusted || apps.count != 1) {
+    finish(["state":apps.isEmpty ? "closed" : "unknown", "accessibility":trusted, "ready":false,
+            "composer":false, "result_store":store != nil, "source":"skydive_task_title"])
+  }
+  guard trusted else { fail("自动派发需要辅助功能权限，可用 prepare 生成手动请求") }
+  guard apps.count == 1 else { fail("请先在 ChatGPT 中打开 Skydive，确保只有一个实例") }
+  let app = AXUIElementCreateApplication(apps.first!.processIdentifier)
+  guard let menu = get(app, "MenuBar") else { fail("菜单不可用") }
+  let bar = menu as! E
+  func menus() -> [E] {
+    kids(bar).filter { str($0, "Title") == "Session" }.flatMap { kids($0) }.flatMap { kids($0) }
+  }
+  func press(_ e: E) -> Bool { AXUIElementPerformAction(e, "AXPress" as CFString) == .success }
+  func tree(_ e: E, _ d: Int = 0) -> [E] { [e] + (d < 9 ? kids(e).flatMap { tree($0, d + 1) } : []) }
+  func nodes() -> [E] { kids(app, "Windows").flatMap { tree($0) } }
+  func isComposer(_ element: E) -> Bool {
+    str(element, "Role") == "AXTextArea" && str(element, "Description") == "Instructions"
+  }
+
+  func launcher() -> E? {
+    let matches = kids(app, "Windows").filter { str($0, "Title") == "Skydive Launcher" }
+    return matches.count == 1 ? matches[0] : nil
+  }
+
+  // Read the launcher's AX bounds. No window list or screen capture permission.
+  func fieldAtLauncher() -> E? {
+    guard let window = launcher(), let pos = get(window,"Position"), let size = get(window,"Size"),
+      CFGetTypeID(pos) == AXValueGetTypeID(), CFGetTypeID(size) == AXValueGetTypeID() else { return nil }
+    var p = CGPoint.zero
+    var s = CGSize.zero
+    guard AXValueGetValue(pos as! AXValue,.cgPoint,&p), AXValueGetValue(size as! AXValue,.cgSize,&s),
+      s.width > 0, s.height > 0 else { return nil }
+    let rect = CGRect(origin:p,size:s)
+    let pid = apps[0].processIdentifier
+    var hit: E?
+    var owner: pid_t = 0
+    guard AXUIElementCopyElementAtPosition(app, Float(rect.midX), Float(rect.midY), &hit) == .success,
+      let hit, AXUIElementGetPid(hit, &owner) == .success, owner == pid,
+      let input = tree(hit).first(where: isComposer),
+      AXUIElementGetPid(input, &owner) == .success, owner == pid
+    else { return nil }
+    return input
+  }
+
+  func field() -> E? {
+    nodes().first(where: isComposer) ?? fieldAtLauncher()
+  }
+
+  func submitKey() {
+    for down in [true, false] {
+      let ev = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: down)!
+      ev.flags = []
+      ev.postToPid(apps[0].processIdentifier)
+    }
+  }
+  func typeText(_ text: String) {
+    let u = Array(text.utf16)
+    var i = 0
+    while i < u.count {
+      var end = min(i + 16, u.count)
+      if end < u.count && (0xD800...0xDBFF).contains(u[end - 1]) { end -= 1 }
+      let part = Array(u[i..<end])
+      i = end
+      for down in [true, false] {
+        let e = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)!
+        e.flags = []
+        if down { e.keyboardSetUnicodeString(stringLength: part.count, unicodeString: part) }
+        e.postToPid(apps[0].processIdentifier)
+      }
+      usleep(25000)
+    }
+  }
+  func state() -> String {
+    let ns = nodes()
+    if ns.contains(where: { str($0, "Role") == "AXUnknown" && label($0) == "Working" }) {
+      return "working"
+    }
+    guard let stop = menus().first(where: { str($0, "Title") == "Stop Skydive" }),
+      let enabled = get(stop, "Enabled") as? Bool
+    else { return "unknown" }
+    return enabled ? "active" : "idle"
+  }
+  if command == "status" {
+    let status = state()
+    let editor = field()
+    let draft = editor.map { !str($0, "Value").isEmpty } ?? false
+    let show = menus().contains { str($0,"Title") == "Show Composer" && get($0,"Enabled") as? Bool == true }
+    finish(["state":status,"composer":editor != nil,"accessibility":trusted,
+      "ready":store != nil && status == "idle" && !draft && (editor != nil || show),
+      "draft":draft,"result_store":store != nil,"source":"skydive_task_title"])
+  }
+  guard let db = store else { throw TaskDB.invalid }
   var triedShow = false
   var triedRaise = false
   opening: for attempt in 0..<40 {
@@ -225,128 +445,15 @@ func send(_ task: String) -> String {
   guard let e = field(), (get(e, "Value") as? String) == "", get(e, "Focused") as? Bool == true,
     state() == "idle"
   else { fail("输入框未聚焦、已有草稿或正在工作") }
-  var id: String
-  repeat {
-    id = "ZK" + String(Int.random(in: 100000...999999))
-  } while fm.fileExists(atPath: dir.appendingPathComponent(id).path)
-    || fm.fileExists(atPath: dir.appendingPathComponent(id + ".png").path)
-  let text =
-    frame
-    ? task + " 完成后保留目标窗口及可见结果，直接结束，不要画标注。"
-    : task + " 完成后必须用屏幕文字标注显示结果，只画一行，格式为 " + id + " 加空格和简短结果，勿复述问题。"
+  var (ticket, text) = try Ticket.make(args.last!, url: urlMode, store: db)
+  try ticket.save(first: true)
   typeText(text)
   usleep(200000)
-  guard state() == "idle", str(e, "Value") == text, get(e, "Focused") as? Bool == true else {
-    fail("输入校验失败，未按回车，请检查草稿")
-  }
+  guard state() == "idle", str(e, "Value").utf8.elementsEqual(text.utf8),
+    get(e, "Focused") as? Bool == true else { fail("输入校验失败，未按回车，请检查草稿") }
   submitKey()
-  for _ in 0..<40 {
-    usleep(100000)
-    if state() == "working" { return id }
-  }
-  finish(["id": id, "state": "unconfirmed", "warning": "已按回车，未观察到 Working，请勿自动重发"], 2)
+  do { try poll(db, &ticket) }
+  catch { finish(["id":ticket.id,"state":"unconfirmed","error":error.localizedDescription],2) }
 }
-func readLabel(_ id: String) -> String? {
-  let ws = CGWindowListCopyWindowInfo([.optionOnScreenOnly], 0) as? [[String: Any]] ?? []
-  for w in ws
-  where w["kCGWindowOwnerPID"] as? Int32 == apps[0].processIdentifier
-    && w["kCGWindowLayer"] as? Int == 102
-  {
-    guard let num = w["kCGWindowNumber"] as? Int else { continue }
-    let url = dir.appendingPathComponent(UUID().uuidString + ".png")
-    defer { try? fm.removeItem(at: url) }
-    let proc = Process()
-    proc.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-    proc.arguments = ["-x", "-o", "-l\(num)", url.path]
-    proc.standardError = FileHandle.nullDevice
-    do {
-      try proc.run()
-      proc.waitUntilExit()
-      guard proc.terminationStatus == 0 else { continue }
-      let req = VNRecognizeTextRequest()
-      req.recognitionLanguages = ["zh-Hans", "en-US"]
-      req.usesLanguageCorrection = false
-      try VNImageRequestHandler(url: url).perform([req])
-      for obs in req.results ?? [] {
-        guard let line = obs.topCandidates(1).first?.string else { continue }
-        let raw = line.trimmingCharacters(in: .whitespaces)
-        if raw.hasPrefix(id) {
-          let answer = String(raw.dropFirst(id.count)).trimmingCharacters(
-            in: CharacterSet(charactersIn: " :："))
-          if !answer.isEmpty { return answer }
-        }
-      }
-    } catch { continue }
-  }
-  return nil
-}
-func capture(_ id: String) -> Never {
-  let target = args[1]
-  var opts = ["-x", "-o"]
-  if target == "screen" {
-    opts.append("-m")
-  } else {
-    let pids = Set(
-      NSRunningApplication.runningApplications(withBundleIdentifier: target).map {
-        $0.processIdentifier
-      })
-    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], 0) as? [[String: Any]] ?? []
-    guard
-      let w = windows.first(where: {
-        pids.contains($0["kCGWindowOwnerPID"] as? Int32 ?? -1) && $0["kCGWindowLayer"] as? Int == 0
-      }), let num = w["kCGWindowNumber"] as? Int
-    else { finish(["id": id, "state": "window_unavailable", "target": target], 2) }
-    opts.append("-l" + String(num))
-  }
-  let url = dir.appendingPathComponent(id + ".png")
-  let tmp = dir.appendingPathComponent(UUID().uuidString + ".png")
-  let process = Process()
-  process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-  process.arguments = opts + [tmp.path]
-  do {
-    try process.run()
-    process.waitUntilExit()
-    guard process.terminationStatus == 0, NSImage(contentsOf: tmp) != nil, state() == "idle" else {
-      throw CocoaError(.fileReadUnknown)
-    }
-    try fm.moveItem(at: tmp, to: url)
-    finish([
-      "id": id, "state": "frame_ready", "path": url.path, "target": target,
-      "source": "macos_snapshot",
-    ])
-  } catch {
-    try? fm.removeItem(at: tmp)
-    finish(["id": id, "state": "capture_failed"], 2)
-  }
-}
-let sending = frame || ["send", "run"].contains(command)
-let id = sending ? send(args.last!) : args[1]
-guard id.range(of: "^ZK[0-9]{6}$", options: .regularExpression) != nil, id.utf8.count == 8 else {
-  fail("无效任务编号")
-}
-let png = dir.appendingPathComponent(id + ".png")
-if !sending && fm.fileExists(atPath: png.path) {
-  finish(["id": id, "state": "frame_ready", "path": png.path, "source": "cached_snapshot"])
-}
-let cache = dir.appendingPathComponent(id)
-if !sending, let prior = try? String(contentsOf: cache, encoding: .utf8), !prior.isEmpty {
-  finish(["id": id, "state": "result", "text": prior, "source": "cached_overlay_ocr"])
-}
-if command == "send" { finish(["id": id, "state": "working"]) }
-let until = ProcessInfo.processInfo.systemUptime + 90
-repeat {
-  let s = state()
-  if frame && s == "idle" {
-    usleep(650000)
-    if state() == "idle" { capture(id) }
-  }
-  if !frame, s == "idle", let answer = readLabel(id) {
-    _ = fm.createFile(
-      atPath: cache.path, contents: Data(answer.utf8), attributes: [.posixPermissions: 0o600])
-    finish(["id": id, "state": "result", "text": answer, "source": "overlay_ocr"])
-  }
-  if command == "result" { finish(["id": id, "state": s == "idle" ? "not_found" : s], 2) }
-  usleep(500000)
-} while ProcessInfo.processInfo.systemUptime < until
-finish(["id": id, "state": "timeout"], 2)
+do { try run() } catch { fail(error.localizedDescription) }
 #endif

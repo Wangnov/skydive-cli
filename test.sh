@@ -13,10 +13,11 @@ expected='参数错误'
 reject status extra
 reject run
 reject nope
+reject run --ocr test
 expected='无效任务编号'
 reject result ../secret
 reject wait ZK12345A
-expected='Bundle ID'
+expected='frame'
 reject frame ../app test
 reject frame $'com.apple.calculator\n' test
 expected='单行任务'
@@ -33,6 +34,6 @@ for agent in codex claude antigravity agy; do
 done
 
 cp skydive.swift "$sandbox/main.swift"
-xcrun swiftc -D SKYDIVE_TESTS "$sandbox/main.swift" tests/composer.swift -o "$sandbox/composer-tests"
+xcrun swiftc -D SKYDIVE_TESTS "$sandbox/main.swift" tests/composer.swift tests/store.swift -o "$sandbox/composer-tests"
 "$sandbox/composer-tests"
 echo 'OK'

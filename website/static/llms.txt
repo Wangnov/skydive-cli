@@ -1,8 +1,8 @@
 # Skydive CLI
 
-> Wangnov/skydive-cli is an independent MIT-licensed command-line tool and optional agent skill for OpenAI Skydive on macOS. Any agent with shell access to the Mac can use the CLI. Agents with image input can review window snapshots.
+> An independent MIT-licensed CLI for OpenAI Skydive on macOS and Windows x64. Submit desktop tasks and retrieve matched JSON replies from the local task database.
 
-Skydive CLI 让 Agent 通过 Mac 上的官方 Skydive 客户端执行桌面任务。安装提示词为“为我安装 Wangnov/skydive-cli”。本项目由社区独立开发，与 OpenAI 无隶属关系。
+Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安装提示词为“为我安装 Wangnov/skydive-cli”。本项目与 OpenAI 无隶属关系。
 
 ## Start here
 
@@ -13,7 +13,10 @@ Skydive CLI 让 Agent 通过 Mac 上的官方 Skydive 客户端执行桌面任�
 - [English README](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/README.md): Command syntax and troubleshooting.
 - [中文 README](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/README.zh-CN.md): 命令详解及使用边界。
 
-## Choose one installation channel
+## Install v0.2.0
+
+- [macOS universal and Windows x64 archives](https://github.com/Wangnov/skydive-cli/releases/tag/v0.2.0)
+- On macOS check the package version before using one of these alternatives.
 
 - [Homebrew](https://github.com/Wangnov/homebrew-tap/blob/main/Formula/skydive-cli.rb): `brew install wangnov/tap/skydive-cli`
 - [npm](https://www.npmjs.com/package/skydive-skill): `npm install -g skydive-skill`. The npm package named skydive-cli belongs to a different project.
@@ -22,11 +25,11 @@ Skydive CLI 让 Agent 通过 Mac 上的官方 Skydive 客户端执行桌面任�
 
 ## Operation
 
-- [Commands](https://skydivecli.com/en/#commands): Check `skydive --version` and `skydive status`. Use one short task at a time. The JSON state frame_ready confirms capture only. Inspect the image at path before continuing.
-- [Privacy and permissions](https://skydivecli.com/en/#faq): Requires a signed-in, unlocked Mac with Skydive open, Xcode Command Line Tools, Accessibility and Screen Recording. The bundle ID limits the captured window only. Skydive can operate the entire desktop. Never assume timeout cancelled a task.
+- [Commands](https://skydivecli.com/en/#commands). Check `skydive --version` and `skydive status`. Use `run` or `send` when ready. Use `prepare` for manual submission. Retrieve replies with `wait ID` or `result ID`. Only state=result means a matched answer. Verify important outputs independently.
+- [Permissions](https://skydivecli.com/en/#faq). Skydive sees and operates the desktop. Automated submission requires Accessibility on Mac and can require an elevated Windows terminal. Read-only retrieval needs the local task database. Never assume timeout cancelled a task.
 
 ## Source and support
 
 - [Repository](https://github.com/Wangnov/skydive-cli): Source code and license.
 - [Releases](https://github.com/Wangnov/skydive-cli/releases): Published versions.
-- [Issues](https://github.com/Wangnov/skydive-cli/issues): Remove private screenshots, paths and task details before reporting.
+- [Issues](https://github.com/Wangnov/skydive-cli/issues): Remove private paths and task details before reporting.
