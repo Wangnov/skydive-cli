@@ -22,7 +22,7 @@ def page(en):
         return f'<button class="copy" aria-label="{t("复制命令","Copy command")} {escape(cmd)}"><code>{escape(cmd)}</code>{icon("copy")}</button>'
     def selector(key,items):
         return f'<div class="switch" data-key="{key}">'+''.join(f'<button aria-pressed="{str(i==0).lower()}" data-cmd="{escape(cmd)}">{label}</button>' for i,(label,cmd) in enumerate(items))+'</div>'+copy(items[0][1])
-    methods=[('npm','npm install -g skydive-skill'),('Homebrew','brew install wangnov/tap/skydive-cli'),('PyPI','uv tool install skydive-cli'),('Cargo','cargo install skydive-cli --locked')]
+    methods=[('npm','npm install -g skydive-skill'),('Homebrew','brew install wangnov/tap/skydive-cli'),('PyPI','uv tool install skydive-cli==0.3.0'),('Cargo','cargo install skydive-cli --locked')]
     hosts=[('Codex','codex'),('Antigravity','antigravity'),('Claude Code','claude'),('Antigravity CLI','agy'),(t('其他','Other'),'other')]
     def skillcmd(agent):return "" if agent=="other" else 'bash install.sh '+agent+' --skill-only'
     steps=[

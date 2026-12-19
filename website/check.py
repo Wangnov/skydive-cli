@@ -16,7 +16,7 @@ for lang, url in PAGES.items():
     prompt = 'Install Wangnov/skydive-cli for me' if en else '为我安装 Wangnov/skydive-cli'
     assert prompt in readme and doc.count(f'<span>{prompt}</span>') == 2
     for command in ('brew install wangnov/tap/skydive-cli', 'npm install -g skydive-skill',
-                    'uv tool install skydive-cli', 'cargo install skydive-cli --locked'):
+                    'uv tool install skydive-cli==0.3.0', 'cargo install skydive-cli --locked'):
         assert all(command in text for text in [doc, (site.parent / 'INSTALL.md').read_text(), (root / 'llms.txt').read_text()])
     for text in (doc, readme, (root / 'llms.txt').read_text()):
         assert 'Windows' in text and 'prepare' in text and 'skydive frame' in text

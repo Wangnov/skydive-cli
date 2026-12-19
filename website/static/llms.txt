@@ -20,7 +20,7 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 
 - [Homebrew](https://github.com/Wangnov/homebrew-tap/blob/main/Formula/skydive-cli.rb): `brew install wangnov/tap/skydive-cli`
 - [npm](https://www.npmjs.com/package/skydive-skill): `npm install -g skydive-skill`. The npm package named skydive-cli belongs to a different project.
-- [PyPI](https://pypi.org/project/skydive-cli/): `uv tool install skydive-cli`
+- [PyPI](https://pypi.org/project/skydive-cli/): `uv tool install skydive-cli==0.3.0`
 - [Cargo](https://crates.io/crates/skydive-cli): `cargo install skydive-cli --locked`
 
 ## Operation

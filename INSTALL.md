@@ -58,10 +58,12 @@ Choose one. npm and PyPI include the native programs. Cargo builds from source a
 
 ```sh
 npm install -g skydive-skill
-uv tool install skydive-cli
+uv tool install skydive-cli==0.3.0
 cargo install skydive-cli --locked
 brew install wangnov/tap/skydive-cli
 ```
+
+For Windows, require 0.3.0 or later. If your mirror only offers earlier versions, use the verified GitHub archive. Older Python releases may install on Windows but only run on Mac.
 
 The npm name `skydive-cli` is unrelated. For a local source build use `make` on macOS or `.\windows\build.ps1` on Windows. To remove the CLI, use its package manager or remove the exact direct binary and its adjacent checksum file. Keep shared PATH entries, custom skills and official client data intact.
 

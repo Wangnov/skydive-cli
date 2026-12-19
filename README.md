@@ -27,7 +27,7 @@ Both platforms submit desktop tasks to OpenAI Skydive and return matched SQLite 
 
 ```sh
 npm install -g skydive-skill
-uv tool install skydive-cli
+uv tool install skydive-cli==0.3.0
 cargo install skydive-cli --locked
 brew install wangnov/tap/skydive-cli
 ```
