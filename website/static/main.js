@@ -35,7 +35,7 @@ for(const b of document.querySelectorAll('.next')) b.onclick=()=>{
 };
 const platform=navigator.userAgentData?.platform || navigator.platform || '';
 const windows=/^Win/.test(platform);
-const mac=/^Mac/.test(platform) && navigator.maxTouchPoints<2;
+const mac=/^Mac/i.test(platform) && navigator.maxTouchPoints<2;
 const download=$('#download');
 function selectDownload(win) {
   const file=win?'skydive-windows-x64.zip':'skydive-macos-universal.tar.gz';
