@@ -41,6 +41,7 @@ def page(en):
         ("prepare '"+task+"'",t('生成带标记的完整请求，由用户自行提交。','Generate the exact request for manual submission.')),
         ("send '"+task+"'",t('提交后短暂等待编号或结果。','Submit a task and get an ID or an immediate reply.')),
         ('wait ID',t('等待同一编号的匹配记录。','Wait for a matching task record.')),
+        ("frame com.apple.calculator '"+task+"'",t('仅 Mac。派发新任务，完成后截取计算器窗口，返回本机 PNG 路径。可能需要录屏权限。','Mac only. Submit a new task and save the Calculator window as a local PNG on completion. May require Screen Recording permission.')),
         ('result ID',t('立即查询该任务的当前状态或回复。','Check the recorded reply or state immediately.'))]
     faq=[
         (t('我的 Agent 能用吗？','Will it work with my agent?'),
@@ -69,14 +70,14 @@ def page(en):
 <section class="wrap block" id="demo"><div class="sectionhead"><h2>{t('核对结果，再继续','Check the reply before continuing')}</h2><span>{t('两步示例 · macOS 计算器','Two steps in macOS Calculator')}</span></div>
 <div class="replay" aria-live="polite">{stephtml}</div></section>
 <section class="wrap block split" id="install"><div><h2>{t('开始使用','Get started')}</h2><p>{t('在 ChatGPT 中打开 Skydive 并完成设置。它能看到和操作桌面。自动派发需要 Mac 辅助功能权限，部分 Windows 电脑需要管理员终端。','Open Skydive in ChatGPT and complete setup. Skydive can see and control the desktop. Submission uses Mac Accessibility and may require an elevated Windows terminal.')}</p>
-<a class="out" href="{git}/releases/tag/v0.2.0">{t('下载 Mac 或 Windows 版','Download for Mac or Windows')}{icon('arrow-up-right')}</a>
+<a class="out" href="{git}/releases/tag/v0.2.1">{t('下载 Mac 或 Windows 版','Download for Mac or Windows')}{icon('arrow-up-right')}</a>
 <p>{t('没有自动派发权限时，可以用 prepare 手动提交。','Use prepare for manual submission when needed.')}</p></div>
 <div class="setup"><h3>{t('让 Agent 安装','Ask your agent to install it')}</h3>
 <p>{hint}</p>{ask()}
 <p>{t('Agent 可按仓库指南安装 CLI，按需添加 Skill，并检查版本和连接状态。系统授权由你完成。','Your agent can follow the repository guide, install the CLI and optional skill, then check the version and connection. Review system permissions yourself.')}</p>
 <a class="out" href="{git}/blob/main/INSTALL.md">{t('查看安装指南','Read the installation guide')}{icon('arrow-up-right')}</a>
 <details class="manual"><summary>{t('手动安装','Install manually')}{icon('plus')}</summary><div>
-<h3>{t('Mac 包管理器','Mac package managers')}</h3><p>{t("请先确认渠道已提供 0.2.0。","Check for version 0.2.0 before installing.")}</p>{selector("cli",methods)}
+<h3>{t('Mac 包管理器','Mac package managers')}</h3><p>{t("请先确认渠道已提供 0.2.1。","Check for version 0.2.1 before installing.")}</p>{selector("cli",methods)}
 <h3>{t('选装 Skill','Add the optional skill')}</h3>{selector("skill",[(name,skillcmd(a)) for name,a in hosts])}
 <p id="skillnote">{t('以上命令适用于 Homebrew 安装。已有 Skill 不会被覆盖。','This command uses the Homebrew installation. Existing skills are preserved.')}</p>
 <a class="out" href="{git}/tree/main/skills/skydive">{t('查看 Skill 源文件','View the skill file')}{icon('arrow-up-right')}</a></div></details></div></section>

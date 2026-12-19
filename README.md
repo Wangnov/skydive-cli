@@ -4,7 +4,9 @@
 
 Send one desktop task to OpenAI Skydive from a shell on macOS or Windows. Get JSON back from the local task database. Your agent can use the reply to decide what to verify next.
 
-**v0.2.0 changes how results work.** The CLI reads completed task titles from SQLite. It no longer takes screenshots, runs OCR, or implements `frame`. Use `run` for text or inspect the actual exported file with a separate tool. Old screenshots and caches are left untouched. Old task IDs do not carry over.
+**v0.2.1** keeps SQLite text replies as the default. On macOS with multiple profiles, the CLI checks which task database Skydive has open. It stops if it cannot identify exactly one.
+
+For a visual check on macOS, use `skydive frame com.apple.calculator 'Calculate 246 + 137 and leave the result visible'`. This submits a new task. After the matching task finishes and Skydive is idle, open the local PNG at `path` when `state=frame_ready`. This is a desktop snapshot, independent of the text reply. Use `result ID` for the reply. Only use `screen` instead of a bundle ID with explicit permission to capture the main display. Missing windows never trigger a full-screen fallback. PNGs stay in the local ticket directory until deleted. Windows supports text replies only.
 
 ## Install
 
@@ -14,9 +16,9 @@ Ask your agent to read [INSTALL.md](INSTALL.md), or send it this prompt.
 Install Wangnov/skydive-cli for me
 ```
 
-Download the [macOS universal archive](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.0/skydive-macos-universal.tar.gz) or the [Windows x64 ZIP](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.0/skydive-windows-x64.zip). Verify the archive against the release checksums. See [installation and build instructions](INSTALL.md) for prerequisites and alternative channels.
+Download the [macOS universal archive](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.1/skydive-macos-universal.tar.gz) or the [Windows x64 ZIP](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.1/skydive-windows-x64.zip). Verify the archive against the release checksums. See [installation and build instructions](INSTALL.md) for prerequisites and alternative channels.
 
-Open Skydive in the ChatGPT desktop app. Complete setup yourself and keep the desktop unlocked. The CLI uses macOS Accessibility or Windows UI Automation to submit tasks. The CLI does not need screen recording access. **Skydive itself can see and control the desktop.** Hide sensitive windows and avoid confidential task text.
+Open Skydive in the ChatGPT desktop app. Complete setup yourself and keep the desktop unlocked. The CLI uses macOS Accessibility or Windows UI Automation to submit tasks. Text replies require no Screen Recording permission. Optional macOS snapshots may need it. **Skydive itself can see and control the desktop.** Hide sensitive windows and avoid confidential task text.
 
 ```sh
 skydive --version

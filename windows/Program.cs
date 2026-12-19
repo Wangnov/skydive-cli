@@ -7,7 +7,7 @@ using System.Threading;
 using System.Web.Script.Serialization;
 
 internal static class Program {
-    const string Version="0.2.0";
+    const string Version="0.2.1";
     static string currentId;
     static int Print(object data,int code=0) {
         Console.WriteLine(new JavaScriptSerializer().Serialize(data)); return code;

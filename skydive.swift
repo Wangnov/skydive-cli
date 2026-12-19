@@ -38,7 +38,7 @@ func composerStep(
   return .wait
 }
 
-let version = "0.2.0"
+let version = "0.2.1"
 let fm = FileManager.default
 let cliRoot = fm.homeDirectoryForCurrentUser.appendingPathComponent(
   "Library/Application Support/SkydiveAXCLI")
@@ -151,13 +151,34 @@ final class TaskDB {
     let info = try checkedFile(file)
     return hashText("\(file.path)\n\(info.st_dev):\(info.st_ino)")
   }
-  init(root: URL = storeRoot) throws {
+  static func openProfiles(_ root: URL) throws -> Set<String> {
+    let apps = NSRunningApplication.runningApplications(withBundleIdentifier: "com.openai.sky.dive")
+    guard apps.count == 1 else { throw invalid }
+    let proc = Process(), pipe = Pipe()
+    proc.executableURL = URL(fileURLWithPath: "/usr/sbin/lsof")
+    proc.arguments = ["-nP", "-a", "-p", String(apps[0].processIdentifier), "-Fn"]
+    proc.standardOutput = pipe
+    proc.standardError = FileHandle.nullDevice
+    try proc.run()
+    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    proc.waitUntilExit()
+    guard proc.terminationStatus == 0, !apps[0].isTerminated else { throw invalid }
+    let prefix = "n" + root.path + "/"
+    return Set(String(decoding: data, as: UTF8.self).split(separator: "\n").compactMap { line in
+      guard line.hasPrefix(prefix) else { return nil }
+      let parts = line.dropFirst(prefix.count).split(separator: "/")
+      return parts.count == 2 && parts[1] == "primary.sqlite3" ? String(parts[0]) : nil
+    })
+  }
+  init(root: URL = storeRoot, active: (URL) throws -> Set<String> = TaskDB.openProfiles) throws {
     _ = try checkedFile(root, directory: true)
     let names = try fm.contentsOfDirectory(atPath: root.path).filter {
       $0.utf8.count == 64 && $0.allSatisfy(\.isHexDigit)
     }
-    guard names.count == 1 else { throw Self.invalid }
-    let folder = root.appendingPathComponent(names[0])
+    let candidates = Set(names)
+    let selected = names.count > 1 ? try active(root) : candidates
+    guard selected.count == 1, let name = selected.first, candidates.contains(name) else { throw Self.invalid }
+    let folder = root.appendingPathComponent(name)
     _ = try checkedFile(folder, directory: true)
     for suffix in ["-wal", "-shm"] {
       _ = try checkedFile(folder.appendingPathComponent("primary.sqlite3" + suffix))
@@ -224,23 +245,77 @@ final class TaskDB {
   }
 }
 
+func validFrameTarget(_ target: String) -> Bool {
+  target == "screen" || (target.utf8.count <= 255 &&
+    target.range(of: #"\A[A-Za-z0-9][A-Za-z0-9-]*(?:\.[A-Za-z0-9][A-Za-z0-9-]*)+\z"#, options: .regularExpression) != nil)
+}
+
+func shouldCapture(_ requested: Bool, _ record: Record, _ status: String) -> Bool {
+  requested && record.state == "done" && status != "failed"
+}
+
 #if SKYDIVE_TESTS
 umask(0o077)
 testComposer()
 try testStore()
 #else
+func capture(_ id: String, target: String, idle: () -> Bool) -> Never {
+  let dir = ticketDir
+  var opts = ["-x", "-o"]
+  if target == "screen" {
+    opts.append("-m")
+  } else {
+    let pids = Set(
+      NSRunningApplication.runningApplications(withBundleIdentifier: target).map {
+        $0.processIdentifier
+      })
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], 0) as? [[String: Any]] ?? []
+    guard
+      let w = windows.first(where: {
+        pids.contains($0["kCGWindowOwnerPID"] as? Int32 ?? -1) && $0["kCGWindowLayer"] as? Int == 0
+      }), let num = w["kCGWindowNumber"] as? Int
+    else { finish(["id": id, "state": "window_unavailable", "target": target], 2) }
+    opts.append("-l" + String(num))
+  }
+  let url = dir.appendingPathComponent(id + ".png")
+  let tmp = dir.appendingPathComponent(UUID().uuidString + ".png")
+  let process = Process()
+  process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+  process.arguments = opts + [tmp.path]
+  do {
+    try process.run()
+    process.waitUntilExit()
+    guard process.terminationStatus == 0, NSImage(contentsOf: tmp) != nil, idle() else {
+      throw CocoaError(.fileReadUnknown)
+    }
+    try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: tmp.path)
+    try fm.moveItem(at: tmp, to: url)
+    finish([
+      "id": id, "state": "frame_ready", "path": url.path, "target": target,
+      "source": "macos_snapshot",
+    ])
+  } catch {
+    try? fm.removeItem(at: tmp)
+    finish(["id": id, "state": "capture_failed"], 2)
+  }
+}
+
 let args = Array(CommandLine.arguments.dropFirst())
 let command = args.first ?? "help"
 if command == "--version" { finish(["version": version]) }
 if ["help","--help","-h"].contains(command) {
-  finish(["usage": "skydive status | run [--url] TASK | send [--url] TASK | prepare [--url] TASK | result ID | wait ID",
+  finish(["usage": "skydive status | run [--url] TASK | send [--url] TASK | prepare [--url] TASK | result ID | wait ID | frame BUNDLE_ID|screen TASK",
           "note": "Replies come from the local task store. Skydive can see and control the desktop."])
 }
-let dispatch = ["run","send","prepare"].contains(command)
-let urlMode = args.count == 3 && args[1] == "--url"
-if command == "frame" { fail("frame 已移除，请用 run、send 或 prepare") }
+let frame = command == "frame"
+let dispatch = frame || ["run","send","prepare"].contains(command)
+let urlMode = !frame && args.count == 3 && args[1] == "--url"
+if frame {
+  guard args.count == 3, validFrameTarget(args[1])
+  else { fail("frame 需要应用的 Bundle ID 或 screen，以及单行任务") }
+}
 if dispatch {
-  guard args.count == 2 || urlMode else { fail("参数错误，请查看 --help") }
+  guard frame || args.count == 2 || urlMode else { fail("参数错误，请查看 --help") }
   let task = args.last!
   guard !task.isEmpty, task.trimmingCharacters(in: .whitespacesAndNewlines) == task,
     !task.hasPrefix("--"), task.utf16.count <= 800,
@@ -250,7 +325,7 @@ if dispatch {
   guard args.count == 2, validID(args[1]) else { fail("无效任务编号") }
 } else if command != "status" || args.count != 1 { fail("参数错误，请查看 --help") }
 
-func poll(_ store: TaskDB, _ ticket: inout Ticket) throws -> Never {
+func poll(_ store: TaskDB, _ ticket: inout Ticket, idle: ((Int64) -> Bool)? = nil) throws -> Never {
   let until = ProcessInfo.processInfo.systemUptime + (command == "send" ? 8 : 90)
   var grace: TimeInterval?
   while true {
@@ -264,6 +339,13 @@ func poll(_ store: TaskDB, _ ticket: inout Ticket) throws -> Never {
       }
       let (status, value) = ticket.decode(row)
       state = status
+      if shouldCapture(frame, row, state), let idle {
+        if idle(row.id) {
+          usleep(250000)
+          if idle(row.id) { capture(ticket.id, target: args[1]) { idle(row.id) } }
+        }
+        state = "pending"
+      }
       if state == "result" || state == "failed" {
         var obj: [String: Any] = ["id": ticket.id, "state": state, "task_id": row.id,
           "submission_id": row.submission_id, "request_matched": true, "source": "skydive_task_title"]
@@ -449,10 +531,15 @@ func run() throws -> Never {
   try ticket.save(first: true)
   typeText(text)
   usleep(200000)
+  guard try TaskDB().profile == db.profile else { fail("任务库已切换，未提交，请检查草稿") }
   guard state() == "idle", str(e, "Value").utf8.elementsEqual(text.utf8),
     get(e, "Focused") as? Bool == true else { fail("输入校验失败，未按回车，请检查草稿") }
   submitKey()
-  do { try poll(db, &ticket) }
+  do {
+    try poll(db, &ticket) { rowID in
+      state() == "idle" && (try? TaskDB().profile) == db.profile && (try? db.highWater()) == rowID
+    }
+  }
   catch { finish(["id":ticket.id,"state":"unconfirmed","error":error.localizedDescription],2) }
 }
 do { try run() } catch { fail(error.localizedDescription) }

@@ -19,8 +19,8 @@ for lang, url in PAGES.items():
                     'uv tool install skydive-cli', 'cargo install skydive-cli --locked'):
         assert all(command in text for text in [doc, (site.parent / 'INSTALL.md').read_text(), (root / 'llms.txt').read_text()])
     for text in (doc, readme, (root / 'llms.txt').read_text()):
-        assert 'Windows' in text and 'prepare' in text and 'skydive frame' not in text
-    assert 'skydive run' in doc and '/releases/tag/v0.2.0' in doc
+        assert 'Windows' in text and 'prepare' in text and 'skydive frame' in text
+    assert 'skydive run' in doc and '/releases/tag/v0.2.1' in doc
     assert doc.count('rel="canonical"') == 1 and f'rel="canonical" href="{url}"' in doc
     schema = re.search(r'<script type="application/ld\+json">(.*?)</script>', doc)
     graph = json.loads(schema[1])['@graph']

@@ -3,6 +3,10 @@ import SQLite3
 
 // Synthetic schema 4 database only. No client, account, or desktop access.
 func testStore() throws {
+  precondition(validFrameTarget("com.apple.calculator") && validFrameTarget("screen"))
+  for target in ["", "screen\n", "com.apple.\n", "a..b", "--url", "../app", "a.b/c"] {
+    precondition(!validFrameTarget(target))
+  }
   let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
   let name = String(repeating: "a", count: 64)
   let folder = root.appendingPathComponent(name)
@@ -38,6 +42,8 @@ func testStore() throws {
   func check(_ state: String, _ text: String? = nil) throws {
     guard let row = try db.lookup(ticket) else { fatalError("missing matching record") }
     let actual = ticket.decode(row)
+    precondition(!shouldCapture(false, row, actual.0))
+    precondition(shouldCapture(true, row, actual.0) == ["result", "unverified"].contains(state))
     precondition(actual.0 == state && actual.1 == text, actual.0)
   }
   try put(3)
@@ -72,6 +78,10 @@ func testStore() throws {
   rejects { try TaskDB(root:root) }
   query("PRAGMA user_version=4")
   try FileManager.default.createDirectory(at:root.appendingPathComponent(String(repeating:"b",count:64)),withIntermediateDirectories:true)
-  rejects { try TaskDB(root:root) }
+  rejects { try TaskDB(root:root, active: { _ in [] }) }
+  rejects { try TaskDB(root:root, active: { _ in [name, String(repeating:"b",count:64)] }) }
+  rejects { try TaskDB(root:root, active: { _ in ["unknown"] }) }
+  let selected = try TaskDB(root:root, active: { _ in [name] })
+  precondition(selected.profile == db.profile)
   print("SQLite, exact reply, correlation, ticket and failure checks passed")
 }

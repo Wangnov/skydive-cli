@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- macOS restores opt-in `skydive frame BUNDLE_ID TASK` and `skydive frame screen TASK`. A matched, completed task and an idle client are required. The default text commands never take screenshots.
+- macOS now checks which task database the running Skydive app has open when multiple profiles exist. Ambiguous profiles block submission.
+- Windows retains SQLite text replies. Both archives include the updated agent skill.
+
 ## 0.2.0
 
 ### Changes

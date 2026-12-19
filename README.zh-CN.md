@@ -4,7 +4,9 @@
 
 在 macOS 或 Windows 终端向 OpenAI Skydive 派发桌面任务，从本地任务数据库读取回复，以 JSON 返回给调用方。
 
-**v0.2.0 改变了结果通道。** CLI 只读查询已完成的任务标题，移除了 OCR、截图和 `frame` 命令。旧脚本可用 `run` 获取文字，导出任务请直接核对文件。原来的截图和缓存会保留，旧任务编号不能用于新版查询。
+**v0.2.1** 默认仍从 SQLite 读取文本回执。Mac 上存在多个账号目录时，CLI 会检查 Skydive 打开的任务库，无法唯一确定时停止派发。
+
+在 Mac 上需要看图验收时，可用 `skydive frame com.apple.calculator '计算 246 加 137，保留结果画面'`。这会派发一次新任务。对应任务完成且客户端空闲后，若返回 `state=frame_ready`，请打开 `path` 指向的本机 PNG。它只记录截图时的桌面状态，文本回执可另用 `result ID` 查询。只有明确授权截取主屏时才用 `screen` 替代应用标识。找不到目标窗口会报错。图片保存在本机任务凭据目录，直到手动删除。Windows 仅支持文本回执。
 
 ## 安装
 
@@ -14,9 +16,9 @@
 为我安装 Wangnov/skydive-cli
 ```
 
-也可以下载 [macOS 通用版](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.0/skydive-macos-universal.tar.gz) 或 [Windows x64 版](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.0/skydive-windows-x64.zip)。按发布页提供的校验值核对下载文件。系统要求、源码构建和其他安装方式见[安装指南](INSTALL.md)。
+也可以下载 [macOS 通用版](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.1/skydive-macos-universal.tar.gz) 或 [Windows x64 版](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.1/skydive-windows-x64.zip)。按发布页提供的校验值核对下载文件。系统要求、源码构建和其他安装方式见[安装指南](INSTALL.md)。
 
-先在 ChatGPT 桌面端打开 Skydive，自行完成首次设置并解锁桌面。CLI 通过 Mac 辅助功能或 Windows UI Automation 提交指令，读取结果无需录屏权限。**Skydive 本身可以查看和操作桌面。** 请收起敏感窗口，避免提交机密信息。
+先在 ChatGPT 桌面端打开 Skydive，自行完成首次设置并解锁桌面。CLI 通过 Mac 辅助功能或 Windows UI Automation 提交指令，读取文本无需录屏权限，可选截图可能需要录屏权限。**Skydive 本身可以查看和操作桌面。** 请收起敏感窗口，避免提交机密信息。
 
 ```sh
 skydive --version

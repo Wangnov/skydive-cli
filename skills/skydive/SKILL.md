@@ -9,9 +9,14 @@ description: 用户点名 Skydive 或需要操作 macOS、Windows 桌面应用�
 
 ## 派发前
 
-运行 `skydive --version` 和 `skydive status`。本指南面向 0.2.0。只有 `ready=true` 且 `result_store=true` 时才自动派发。保留已有草稿。Skydive 能看到和操作整个桌面，提交可能消耗账号额度。任务和回复可在客户端留存，请避开密码、密钥和敏感 URL。不要自行提权或更改系统权限。
+运行 `skydive --version` 和 `skydive status`。本指南面向 0.2.1。只有 `ready=true` 且 `result_store=true` 时才自动派发。保留已有草稿。Skydive 能看到和操作整个桌面，提交可能消耗账号额度。任务和回复可在客户端留存，请避开密码、密钥和敏感 URL。不要自行提权或更改系统权限。
 
 若仅有读取权限，可执行 `skydive prepare '任务'`，将完整 `request` 给用户，由用户在 Skydive 原样提交一次，然后用 `skydive wait ID`。数据库不可用、配置不唯一或版本不兼容时，说明原因，不修改客户端数据。
+
+## 可选画面验收（仅 macOS）
+
+需要视觉验收且已获截图授权时，用 `skydive frame com.apple.calculator '计算 246 加 137，保留结果画面'` 代替 run。它会派发新任务，不要对同一任务重复调用。优先指定目标应用的 Bundle ID，只有明确获准截取主屏才用 `screen`。可能需要录屏权限，失败时不要扩大截图范围。
+收到 `state=frame_ready` 和 `source=macos_snapshot` 后，用多模态工具查看本机 `path` 指向的 PNG，核对可见结果。截图可能包含敏感信息，未经允许不要外发。另用 `result ID` 查询文本。截图失败不代表任务失败。Mac 存在多个账号目录时，CLI 只接受唯一可识别的活动库。
 
 ## 使用和验证
 

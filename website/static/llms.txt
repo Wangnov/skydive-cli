@@ -13,9 +13,9 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 - [English README](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/README.md): Command syntax and troubleshooting.
 - [中文 README](https://raw.githubusercontent.com/Wangnov/skydive-cli/main/README.zh-CN.md): 命令详解及使用边界。
 
-## Install v0.2.0
+## Install v0.2.1
 
-- [macOS universal and Windows x64 archives](https://github.com/Wangnov/skydive-cli/releases/tag/v0.2.0)
+- [macOS universal and Windows x64 archives](https://github.com/Wangnov/skydive-cli/releases/tag/v0.2.1)
 - On macOS check the package version before using one of these alternatives.
 
 - [Homebrew](https://github.com/Wangnov/homebrew-tap/blob/main/Formula/skydive-cli.rb): `brew install wangnov/tap/skydive-cli`
@@ -24,6 +24,8 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 - [Cargo](https://crates.io/crates/skydive-cli): `cargo install skydive-cli --locked`
 
 ## Operation
+
+- On macOS, `skydive frame com.apple.calculator 'Calculate 246 + 137'` submits a new task and returns a local window PNG path on frame_ready. Only capture the main display with explicit permission. Text commands never capture. Multiple Mac profiles require a single identifiable open task database.
 
 - [Commands](https://skydivecli.com/en/#commands). Check `skydive --version` and `skydive status`. Use `run` or `send` when ready. Use `prepare` for manual submission. Retrieve replies with `wait ID` or `result ID`. Only state=result means a matched answer. Verify important outputs independently.
 - [Permissions](https://skydivecli.com/en/#faq). Skydive sees and operates the desktop. Automated submission requires Accessibility on Mac and can require an elevated Windows terminal. Read-only retrieval needs the local task database. Never assume timeout cancelled a task.
