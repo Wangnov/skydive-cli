@@ -97,9 +97,9 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 - [English README]({RAW}README.md): Command syntax and troubleshooting.
 - [中文 README]({RAW}README.zh-CN.md): 命令详解及使用边界。
 
-## Install v0.2.1
+## Install v0.3.0
 
-- [macOS universal and Windows x64 archives]({REPO}/releases/tag/v0.2.1)
+- [macOS universal and Windows x64 archives]({REPO}/releases/tag/v0.3.0)
 - On macOS check the package version before using one of these alternatives.
 
 - [Homebrew]({PACKAGES["Homebrew"]}): `brew install wangnov/tap/skydive-cli`

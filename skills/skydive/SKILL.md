@@ -9,7 +9,7 @@ description: 用户点名 Skydive 或需要操作 macOS、Windows 桌面应用�
 
 ## 派发前
 
-运行 `skydive --version` 和 `skydive status`。本指南面向 0.2.1。只有 `ready=true` 且 `result_store=true` 时才自动派发。保留已有草稿。Skydive 能看到和操作整个桌面，提交可能消耗账号额度。任务和回复可在客户端留存，请避开密码、密钥和敏感 URL。不要自行提权或更改系统权限。
+运行 `skydive --version` 和 `skydive status`。本指南面向 0.3.0。只有 `ready=true` 且 `result_store=true` 时才自动派发。保留已有草稿。Skydive 能看到和操作整个桌面，提交可能消耗账号额度。任务和回复可在客户端留存，请避开密码、密钥和敏感 URL。不要自行提权或更改系统权限。
 
 若仅有读取权限，可执行 `skydive prepare '任务'`，将完整 `request` 给用户，由用户在 Skydive 原样提交一次，然后用 `skydive wait ID`。数据库不可用、配置不唯一或版本不兼容时，说明原因，不修改客户端数据。
 

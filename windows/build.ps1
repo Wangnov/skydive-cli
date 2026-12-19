@@ -1,12 +1,12 @@
 [CmdletBinding()]
-param([switch]$Install,[switch]$Tests)
+param([switch]$Install,[switch]$Tests,[string]$OutputDir)
 $ErrorActionPreference = 'Stop'
 if ($Install -and $Tests) { throw 'Build tests and install in separate invocations.' }
 if (![Environment]::Is64BitOperatingSystem) { throw 'Windows x64 required.' }
 $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 $importer = "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8 Tools\x64\TlbImp.exe"
 if (!(Test-Path -LiteralPath $importer)) { throw 'Install the .NET Framework 4.8 SDK (Visual Studio Installer).' }
-$build = Join-Path $PSScriptRoot 'build'
+$build = if ($OutputDir) { $OutputDir } else { Join-Path $PSScriptRoot 'build' }
 New-Item -ItemType Directory -Path $build -Force | Out-Null
 $interop = Join-Path $build 'UIANative.dll'
 if (!(Test-Path -LiteralPath $interop)) {

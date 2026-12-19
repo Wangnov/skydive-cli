@@ -1,16 +1,20 @@
 [package]
+build = "build.rs"
 name = "skydive-cli"
-version = "0.2.1"
+version = "0.3.0"
 edition = "2021"
-description = "Unofficial CLI for OpenAI Skydive on macOS. Submit desktop tasks and read matched replies from the local task database."
+description = "Unofficial OpenAI Skydive CLI and agent skill for macOS and Windows x64. Submit desktop tasks, check status and retrieve JSON replies."
 license = "MIT"
 homepage = "https://skydivecli.com/en/"
 documentation = "https://skydivecli.com/en/#commands"
-keywords = ["skydive", "macos", "computer-use", "desktop-automation", "agent-skills"]
+keywords = ["skydive", "macos", "windows", "computer-use", "agent-skills"]
 repository = "https://github.com/Wangnov/skydive-cli"
-include = ["skydive.swift", "packaging/main.rs", "LICENSE", "README.md", "skills/skydive/SKILL.md"]
+include = ["build.rs", "windows/*.cs", "windows/build.ps1", "skydive.swift", "packaging/main.rs", "LICENSE", "README.md", "skills/skydive/SKILL.md"]
 categories = ["command-line-utilities"]
 
 [[bin]]
 name = "skydive"
 path = "packaging/main.rs"
+
+[dependencies]
+tempfile = "3"

@@ -4,14 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "skydive-cli"
-version = "0.2.1"
-description = "Unofficial CLI for OpenAI Skydive on macOS. Submit desktop tasks and read matched replies from the local task database."
+version = "0.3.0"
+description = "Unofficial OpenAI Skydive CLI and agent skill for macOS and Windows x64. Submit desktop tasks, check status and retrieve JSON replies."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-keywords = ["skydive", "macos", "computer-use", "desktop-automation", "agent-skills", "sqlite"]
+keywords = ["skydive", "macos", "windows", "computer-use", "desktop-automation", "agent-skills", "sqlite"]
 classifiers = [
     "Environment :: Console",
+    "Operating System :: Microsoft :: Windows",
     "Operating System :: MacOS :: MacOS X",
     "Topic :: Utilities",
 ]
@@ -29,9 +30,5 @@ skydive = "skydive_cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["packaging/skydive_cli"]
 
-[tool.hatch.build.targets.wheel.force-include]
-"skydive.swift" = "skydive_cli/skydive.swift"
-"skills/skydive/SKILL.md" = "skydive_cli/SKILL.md"
-
-[tool.hatch.build.targets.sdist]
-include = ["packaging/skydive_cli", "skydive.swift", "skills/skydive/SKILL.md", "README.md", "LICENSE"]
+[tool.hatch.build.hooks.custom]
+path = "packaging/wheel.py"

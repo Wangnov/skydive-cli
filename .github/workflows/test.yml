@@ -22,7 +22,7 @@ jobs:
           codesign --verify skydive
           lipo skydive -verify_arch x86_64 arm64
           ./skydive --version
-          tar -czf "$RUNNER_TEMP/skydive-macos-universal.tar.gz" skydive README.md README.zh-CN.md LICENSE INSTALL.md install-skill.sh skills/skydive/SKILL.md
+          tar -czf "$RUNNER_TEMP/skydive-macos-universal.tar.gz" skydive README.md README.zh-CN.md LICENSE INSTALL.md install.sh install-skill.sh skill-hashes.txt skills/skydive/SKILL.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: macos-universal
@@ -41,7 +41,7 @@ jobs:
           ./windows/build/skydive.exe --version
           if ($LASTEXITCODE) { throw 'Version check failed' }
           Copy-Item ./windows/build/skydive.exe ./skydive.exe
-          Compress-Archive -Path skydive.exe,README.md,README.zh-CN.md,LICENSE,INSTALL.md,skills -DestinationPath skydive-windows-x64.zip
+          Compress-Archive -Path skydive.exe,README.md,README.zh-CN.md,LICENSE,INSTALL.md,install.ps1,skill-hashes.txt,skills -DestinationPath skydive-windows-x64.zip
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-x64
@@ -58,3 +58,71 @@ jobs:
           python3 -B website/build.py
           python3 -B website/check.py
           git diff --exit-code -- website/static
+
+  packages:
+    needs: [macOS, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          merge-multiple: true
+          path: archives
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install build twine
+          .venv/bin/python packaging/bundle.py archives
+          .venv/bin/twine check --strict dist/*.whl
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+  install:
+    needs: packages
+    strategy:
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Fresh install, repeat and preserve edits
+        if: runner.os == 'macOS'
+        run: |
+          export HOME="$RUNNER_TEMP/fresh"
+          mkdir -p "$HOME"
+          cd "$HOME"
+          tar xzf "$GITHUB_WORKSPACE/dist/skydive-macos-universal.tar.gz"
+          bash install.sh codex
+          bash install.sh codex
+          cmp .agents/skills/skydive/SKILL.md skills/skydive/SKILL.md
+          echo custom > .agents/skills/skydive/SKILL.md
+          bash install.sh codex
+          grep -Fx custom .agents/skills/skydive/SKILL.md
+          .local/bin/skydive --version
+      - name: Fresh install, repeat and preserve edits
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Expand-Archive dist/skydive-windows-x64.zip unpack
+          ./unpack/install.ps1 -Agent codex
+          ./unpack/install.ps1 -Agent codex
+          $f="$HOME/.agents/skills/skydive/SKILL.md"
+          if ((Get-FileHash $f).Hash -ne (Get-FileHash unpack/skills/skydive/SKILL.md).Hash) { throw 'skill mismatch' }
+          Set-Content $f custom
+          ./unpack/install.ps1 -Agent codex
+          if ((Get-Content $f) -ne 'custom') { throw 'overwritten' }
+          if (([Environment]::GetEnvironmentVariable('Path','User') -split ';') -notcontains "$HOME\.local\bin") {throw 'missing PATH'}
+          skydive --version
+      - run: python3 packaging/smoke.py
+        if: runner.os == 'macOS'
+      - run: python packaging/smoke.py
+        if: runner.os == 'Windows'

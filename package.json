@@ -1,9 +1,10 @@
 {
   "name": "skydive-skill",
-  "version": "0.2.1",
-  "description": "Unofficial CLI for OpenAI Skydive on macOS. Submit desktop tasks and read matched replies from the local task database.",
+  "version": "0.3.0",
+  "description": "Unofficial OpenAI Skydive CLI and agent skill for macOS and Windows x64. Submit desktop tasks, check status and retrieve JSON replies.",
   "os": [
-    "darwin"
+    "darwin",
+    "win32"
   ],
   "license": "MIT",
   "repository": "github:Wangnov/skydive-cli",
@@ -11,9 +12,10 @@
     "skydive": "packaging/skydive.cjs"
   },
   "files": [
-    "skydive.swift",
+    "native/",
     "packaging/skydive.cjs",
-    "skills/skydive/SKILL.md"
+    "skills/skydive/SKILL.md",
+    "INSTALL.md"
   ],
   "homepage": "https://skydivecli.com/en/",
   "bugs": {
@@ -30,6 +32,14 @@
     "agent-skills",
     "codex",
     "claude-code",
-    "antigravity"
-  ]
+    "antigravity",
+    "windows"
+  ],
+  "cpu": [
+    "arm64",
+    "x64"
+  ],
+  "scripts": {
+    "prepack": "node packaging/check.cjs"
+  }
 }

@@ -38,7 +38,7 @@ func composerStep(
   return .wait
 }
 
-let version = "0.2.1"
+let version = "0.3.0"
 let fm = FileManager.default
 let cliRoot = fm.homeDirectoryForCurrentUser.appendingPathComponent(
   "Library/Application Support/SkydiveAXCLI")
