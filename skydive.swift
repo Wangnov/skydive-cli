@@ -22,9 +22,28 @@ func finish(_ object: [String: Any], _ code: Int32 = 0) -> Never {
   exit(code)
 }
 func fail(_ reason: String) -> Never { finish(["error": reason], 1) }
+// A visible launcher can temporarily expose only its window, without the Instructions field.
+// Never toggle Hide Composer to recover: doing so can discard a draft.
+enum ComposerStep { case ready, wait, show, raiseLauncher, stop }
+
+func composerStep(
+  idle: Bool, hasField: Bool, canShow: Bool, bareLauncher: Bool, attempt: Int,
+  triedShow: Bool, triedRaise: Bool
+) -> ComposerStep {
+  guard idle else { return .stop }
+  if hasField { return .ready }
+  if canShow && !triedShow { return .show }
+  if bareLauncher && attempt >= 6 && !triedRaise { return .raiseLauncher }
+  return .wait
+}
+
+#if SKYDIVE_TESTS
+testComposer()
+#else
+
 let args = Array(CommandLine.arguments.dropFirst())
 let command = args.first ?? "help"
-if command == "--version" { finish(["version": "0.1.1"]) }
+if command == "--version" { finish(["version": "0.1.2"]) }
 if ["help", "--help", "-h"].contains(command) {
   finish([
     "usage":
@@ -69,9 +88,43 @@ func menus() -> [E] {
 func press(_ e: E) -> Bool { AXUIElementPerformAction(e, "AXPress" as CFString) == .success }
 func tree(_ e: E, _ d: Int = 0) -> [E] { [e] + (d < 9 ? kids(e).flatMap { tree($0, d + 1) } : []) }
 func nodes() -> [E] { kids(app, "Windows").flatMap { tree($0) } }
-func field() -> E? {
-  nodes().first { str($0, "Role") == "AXTextArea" && str($0, "Description") == "Instructions" }
+func isComposer(_ element: E) -> Bool {
+  str(element, "Role") == "AXTextArea" && str(element, "Description") == "Instructions"
 }
+
+func launcher() -> E? {
+  let matches = kids(app, "Windows").filter { str($0, "Title") == "Skydive Launcher" }
+  return matches.count == 1 ? matches[0] : nil
+}
+
+// SwiftUI can return an empty AXWindow while a scoped hit test already exposes its controls.
+// Only query the owning app. No mouse events, menu toggles, or synthetic input here.
+func fieldAtLauncher() -> E? {
+  guard CGPreflightScreenCaptureAccess(),
+    let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly], 0) as? [[String: Any]]
+  else { return nil }
+  let pid = apps[0].processIdentifier
+  let matches = windows.filter {
+    $0["kCGWindowOwnerPID"] as? Int32 == pid
+      && $0["kCGWindowName"] as? String == "Skydive Launcher"
+  }
+  guard matches.count == 1, let bounds = matches[0]["kCGWindowBounds"] as? NSDictionary,
+    let rect = CGRect(dictionaryRepresentation: bounds), !rect.isEmpty
+  else { return nil }
+  var hit: E?
+  var owner: pid_t = 0
+  guard AXUIElementCopyElementAtPosition(app, Float(rect.midX), Float(rect.midY), &hit) == .success,
+    let hit, AXUIElementGetPid(hit, &owner) == .success, owner == pid,
+    let input = tree(hit).first(where: isComposer),
+    AXUIElementGetPid(input, &owner) == .success, owner == pid
+  else { return nil }
+  return input
+}
+
+func field() -> E? {
+  nodes().first(where: isComposer) ?? fieldAtLauncher()
+}
+
 func submitKey() {
   for down in [true, false] {
     let ev = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: down)!
@@ -132,24 +185,45 @@ func send(_ task: String) -> String {
   guard lock >= 0, flock(lock, LOCK_EX | LOCK_NB) == 0 else { fail("有其他进程正在派发") }
   // 同步任务持锁至进程结束，避免截图前被第二条指令覆盖。
   defer { if command == "send" { close(lock) } }
-  guard state() == "idle" else { fail("客户端忙或状态未知，未派发") }
-  if field() == nil {
-    guard let show = menus().first(where: { str($0, "Title") == "Show Composer" }), press(show)
-    else { fail("无法打开输入框") }
-    for _ in 0..<40 {
-      usleep(100000)
-      if field() != nil { break }
+  var triedShow = false
+  var triedRaise = false
+  opening: for attempt in 0..<40 {
+    let show = menus().first {
+      str($0, "Title") == "Show Composer" && get($0, "Enabled") as? Bool == true
     }
-    usleep(300000)
+    let bare = attempt >= 6 && !triedRaise ? launcher() : nil
+    switch composerStep(
+      idle: state() == "idle", hasField: field() != nil, canShow: show != nil,
+      bareLauncher: bare.map { kids($0).isEmpty } ?? false,
+      attempt: attempt, triedShow: triedShow, triedRaise: triedRaise)
+    {
+    case .stop: fail("客户端忙或状态未知，未派发")
+    case .ready: break opening
+    case .wait: break
+    case .show:
+      triedShow = true
+      if let show, str(show, "Title") == "Show Composer" { _ = press(show) }
+    case .raiseLauncher:
+      triedRaise = true
+      if let bare { AXUIElementPerformAction(bare, "AXRaise" as CFString) }
+    }
+    usleep(100000)
   }
-  if let input = field(), (get(input, "Value") as? String) == "",
-    get(input, "Focused") as? Bool == false
-  {
+  guard field() != nil else {
+    fail("未检测到 Instructions 输入框，请点开 Skydive 的 Control computer 后重试，未派发")
+  }
+  if triedShow || triedRaise { usleep(300000) }
+  guard let input = field(), get(input, "Value") as? String == "", state() == "idle"
+  else { fail("已有草稿或客户端状态变化，未派发") }
+  if get(input, "Focused") as? Bool == false {
     AXUIElementSetAttributeValue(input, "AXFocused" as CFString, kCFBooleanTrue)
-    usleep(150000)
+    for _ in 0..<10 {
+      usleep(50000)
+      if get(input, "Focused") as? Bool == true { break }
+    }
   }
   guard let e = field(), (get(e, "Value") as? String) == "", get(e, "Focused") as? Bool == true,
-    !nodes().contains(where: { label($0) == "Working" })
+    state() == "idle"
   else { fail("输入框未聚焦、已有草稿或正在工作") }
   var id: String
   repeat {
@@ -162,7 +236,7 @@ func send(_ task: String) -> String {
     : task + " 完成后必须用屏幕文字标注显示结果，只画一行，格式为 " + id + " 加空格和简短结果，勿复述问题。"
   typeText(text)
   usleep(200000)
-  guard str(e, "Value") == text, get(e, "Focused") as? Bool == true else {
+  guard state() == "idle", str(e, "Value") == text, get(e, "Focused") as? Bool == true else {
     fail("输入校验失败，未按回车，请检查草稿")
   }
   submitKey()
@@ -275,3 +349,4 @@ repeat {
   usleep(500000)
 } while ProcessInfo.processInfo.systemUptime < until
 finish(["id": id, "state": "timeout"], 2)
+#endif

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "skydive-cli"
-version = "0.1.1"
+version = "0.1.2"
 description = "Unofficial CLI for OpenAI Skydive on macOS. Run desktop tasks and capture window screenshots from any agent with local shell access."
 readme = "README.md"
 requires-python = ">=3.9"

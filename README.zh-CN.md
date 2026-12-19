@@ -67,6 +67,8 @@ skydive status
 
 ## 安装 Skill（可选）
 
+[Skill](https://github.com/Wangnov/skydive-cli/blob/main/skills/skydive/SKILL.md) 会按步骤选择工具。比如整理下载目录时，Skydive 负责访达操作和视觉检查，当前 Agent 用本地工具批量移动、查重并核对清单。升级 CLI 后，已有的 Skill 副本需要另行更新，请先比对本地修改。
+
 在仓库根目录选择对应的一行。脚本只复制同一份 SKILL.md，已有目录不会覆盖。安装后重新启动对应 Agent 会话，并确保它能运行 skydive。
 
 | Agent | 命令 | 安装目录 |
@@ -93,12 +95,13 @@ skydive status
 ## 使用边界与隐私
 
 * 工具通过辅助功能和定向键盘事件操作官方客户端，不读取账户令牌。Skydive 本身会使用当前账户、查看屏幕并控制桌面。Bundle ID 仅限制 CLI 的截图范围。请先收起敏感窗口，任务参数可能进入 shell 历史。
+* 浮窗已显示但读不到输入框时，CLI 会通过辅助功能查询 Skydive 浮窗中心的控件，在客户端空闲时重试，不点击桌面。已有草稿会保留。若仍未识别，请点开 `Control computer`，用 `skydive status` 核对后再试。
 * 一次派发一条单行指令，最长 800 个 UTF-16 单元。运行时避免操作电脑。CLI 依赖英文菜单和控件名称，官方更新可能导致失效。截图是客户端回到空闲状态时的本机画面，无法保证任务成功。标注 OCR 可能遗漏或误读，异步派发后请及时 wait。
 * 退出码 0 表示命令正常返回，1 表示错误，2 表示没有确认结果。等待约 90 秒后超时，客户端可能仍在执行。先检查状态和实际操作结果，切勿自动重复提交。如需中止，请使用官方客户端的 Stop Skydive。
 * 截图和短文本存于 `~/Library/Application Support/SkydiveAXCLI/`，保留至手动删除。卸载时删除自己安装的可执行文件和对应的 Skill 目录，按需清理缓存。反馈问题前请移除私人路径、截图及任务数据。
 
 ## 开发
 
-`make test` 在本机编译 Swift，检查参数边界和临时目录中的 Skill 安装行为，不会派发真实任务。桌面验收请使用上面的计算器例子。
+`make test` 在本机编译 Swift，检查输入框恢复逻辑、参数边界和临时目录中的 Skill 安装行为，不会派发真实任务。桌面验收请使用上面的计算器例子。
 
 [MIT 许可证](https://github.com/Wangnov/skydive-cli/blob/main/LICENSE)

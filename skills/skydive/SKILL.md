@@ -1,9 +1,23 @@
 ---
 name: skydive
-description: 当用户要求通过 Skydive 操作 Mac 桌面、获取应用窗口截图或连续执行可视化任务时，调用本机 skydive CLI 派发短任务并验收结果。Works with any agent that can run local commands on macOS. Use Skydive for desktop tasks, window snapshots and visual verification.
+description: 用户点名 Skydive，或需要在 Mac 原生应用中操作界面、检查窗口画面时，用本机 skydive CLI 派发短任务并验收。Use Skydive for requested macOS desktop actions and visual checks. Prefer direct tools for bulk data work.
 ---
 
-先运行 `skydive --version` 和 `skydive status`。若 PATH 中找不到命令，检查 `~/.local/bin/skydive`。需要用户已经登录并打开官方 Skydive，桌面已解锁，状态为 idle 且 screen_access 为 true。忙碌时等待，保留现有草稿。权限提示交给用户。
+## 先决定哪些步骤交给 Skydive
+
+按每一步需要的证据选工具，遵守用户指定的操作方式和授权范围。
+
+* **交给 Skydive**。结果要看界面才能判断，或应用缺少可用的命令行、API、导出接口时，用它操作原生控件、调整视图、检查排版和窗口状态。
+* **由当前 Agent 直接处理**。能从文件、结构化数据或接口准确读写和核验时，用相应工具做批量移动、查重、计算和完整性检查。文件归属、版本是否可用等判断要对照原始记录，证据不足就标为待确认。不要让桌面助手根据文件名猜结论。
+* **混合任务分步做**。例如用户要求用 Skydive 整理下载目录，可以让它在访达建立分类入口。当前 Agent 核对项目记录、生成移动清单、避开在用文件、检查重名，批量移动后逐项复核并保留还原记录。最后用 Skydive 打开整理后的目录，检查常用入口是否好找。不要用逐个拖放代替批处理，也不要拿一张截图证明全部文件完整。
+
+用户明确要求只通过图形界面操作时，遵守这个限制。只派发需要桌面操作的步骤，避免把敏感数据放进指令或画面。
+
+## 派发前检查
+
+准备使用 Skydive 时，先运行 `skydive --version` 和 `skydive status`。若 PATH 中找不到命令，检查 `~/.local/bin/skydive`。需要用户已经登录并打开官方 Skydive，桌面已解锁，状态为 idle 且 screen_access 为 true。忙碌时等待，保留现有草稿。权限提示交给用户。
+
+`composer: false` 只表示当前未检测到输入框。空闲时 CLI 会尝试打开或重新定位它。若明确返回未派发且仍未识别，点开 `Control computer` 后复查状态。遇到已有草稿就保留，不要清空或替用户提交。
 
 ## 看图执行
 

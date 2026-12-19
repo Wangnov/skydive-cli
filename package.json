@@ -1,6 +1,6 @@
 {
   "name": "skydive-skill",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Unofficial CLI for OpenAI Skydive on macOS. Run desktop tasks and capture window screenshots from any agent with local shell access.",
   "os": [
     "darwin"

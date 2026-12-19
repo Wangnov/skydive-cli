@@ -67,6 +67,8 @@ The default install location is `~/.local/bin`. Installation stops if the comman
 
 ## Optional skill
 
+[The skill](https://github.com/Wangnov/skydive-cli/blob/main/skills/skydive/SKILL.md) helps your agent choose a tool for each step. For example, Skydive can set up and inspect a Finder view while your agent moves files in bulk, checks for duplicates, and verifies the manifest. Upgrading the CLI leaves installed skill copies unchanged. Compare any local edits before updating them.
+
 From the repository root, run the command for your host. The installer copies [SKILL.md](https://github.com/Wangnov/skydive-cli/blob/main/skills/skydive/SKILL.md) and preserves existing directories. Restart your agent session and check that it can find `skydive`.
 
 | Agent | Command | Directory |
@@ -93,12 +95,13 @@ For another host, copy [skills/skydive](https://github.com/Wangnov/skydive-cli/t
 ## Privacy and limitations
 
 * The CLI operates the official app via Accessibility and targeted keyboard events without reading account tokens. Skydive itself uses your account and can see and control the desktop. The bundle ID limits only the snapshot. Hide sensitive windows and keep secrets out of shell history.
+* If the launcher is visible but the input field is missing, the CLI queries the controls at the center of the Skydive launcher through Accessibility and retries while the client is idle. It does not click the desktop. It preserves existing drafts. If detection still fails, click `Control computer` and check `skydive status` before retrying.
 * Send one single-line task at a time, up to 800 UTF-16 units. Avoid using the desktop concurrently. The CLI relies on English UI labels that may change. A snapshot confirms capture only. Check the actual outcome. OCR can miss or misread labels, so use `wait` promptly after `send`.
 * Exit codes are 0 for normal return, 1 for error and 2 for unconfirmed results. The CLI waits about 90 seconds. Skydive can continue after timeout. Check the app before retrying and use Stop Skydive to cancel.
 * Images and text persist in `~/Library/Application Support/SkydiveAXCLI/` until manually deleted. To uninstall, remove the installed command using your package manager or remove the source-built binary. Remove your installed skill and cache as needed. Redact paths, snapshots and tasks before sharing reports.
 
 ## Development
 
-`make test` compiles Swift and checks argument validation and skill installation in a temporary home without sending desktop tasks. Use the Calculator example for a live check.
+`make test` compiles Swift and checks composer recovery, argument validation, and skill installation in a temporary home without sending desktop tasks. Use the Calculator example for a live check.
 
 [MIT License](https://github.com/Wangnov/skydive-cli/blob/main/LICENSE)

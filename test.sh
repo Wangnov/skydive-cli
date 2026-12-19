@@ -1,6 +1,9 @@
 set -euo pipefail
 ./skydive --help | grep -q '"usage"'
-./skydive --version | grep -q '0.1.1'
+version=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' Cargo.toml)
+[[ -n "$version" && $(./skydive --version) == "{\"version\":\"$version\"}" ]]
+grep -Fxq "version = \"$version\"" pyproject.toml
+grep -Fxq "  \"version\": \"$version\"," package.json
 reject() {
   local output code=0
   output=$(./skydive "$@") || code=$?
@@ -20,7 +23,6 @@ expected='单行任务'
 reject send ' '
 reject run $'ok\nmore'
 reject send "$(printf '%0801d' 0)"
-echo 'OK'
 sandbox=$(mktemp -d)
 trap 'rm -r "$sandbox"' EXIT
 export HOME="$sandbox"
@@ -29,3 +31,8 @@ for agent in codex claude antigravity agy; do
   cmp skills/skydive/SKILL.md "$path"
   if bash install-skill.sh "$agent" 2>/dev/null; then exit 1; fi
 done
+
+cp skydive.swift "$sandbox/main.swift"
+xcrun swiftc -D SKYDIVE_TESTS "$sandbox/main.swift" tests/composer.swift -o "$sandbox/composer-tests"
+"$sandbox/composer-tests"
+echo 'OK'
