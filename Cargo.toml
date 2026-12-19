@@ -1,8 +1,8 @@
 [package]
 name = "skydive-cli"
-version = "0.1.2"
+version = "0.2.0"
 edition = "2021"
-description = "Unofficial CLI for OpenAI Skydive on macOS. Run desktop tasks and capture window screenshots from any agent with local shell access."
+description = "Unofficial CLI for OpenAI Skydive on macOS. Submit desktop tasks and read matched replies from the local task database."
 license = "MIT"
 homepage = "https://skydivecli.com/en/"
 documentation = "https://skydivecli.com/en/#commands"
