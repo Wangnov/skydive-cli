@@ -20,7 +20,7 @@ jobs:
           lipo -create "$RUNNER_TEMP"/skydive-* -output skydive
           codesign -f -s - skydive
           codesign --verify skydive
-          lipo -verify_arch x86_64 arm64 skydive
+          lipo skydive -verify_arch x86_64 arm64
           ./skydive --version
           tar -czf "$RUNNER_TEMP/skydive-macos-universal.tar.gz" skydive README.md README.zh-CN.md LICENSE INSTALL.md install-skill.sh skills/skydive/SKILL.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
