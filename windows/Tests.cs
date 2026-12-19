@@ -3,8 +3,47 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Web.Script.Serialization;
+using System.Runtime.InteropServices;
 
 internal static class Tests {
+    // Only the test executable creates a synthetic database. The shipping
+    // client has no writable connection or sqlite3_exec entry point.
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)]
+    static extern int sqlite3_open_v2(byte[] path,out IntPtr db,int flags,IntPtr vfs);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)]
+    static extern int sqlite3_exec(IntPtr db,byte[] sql,IntPtr callback,IntPtr context,IntPtr error);
+    [DllImport("winsqlite3.dll",CallingConvention=CallingConvention.Cdecl)]
+    static extern int sqlite3_close(IntPtr db);
+    static void Sql(IntPtr db,string command) {
+        int rc=sqlite3_exec(db,Encoding.UTF8.GetBytes(command+"\0"),IntPtr.Zero,IntPtr.Zero,IntPtr.Zero);
+        if(rc!=0) throw new Exception("fixture SQL failed: "+rc);
+    }
+    static void DatabaseTest() {
+        var path=Path.Combine(Path.GetTempPath(),"skydive-test-"+Guid.NewGuid().ToString("N")+".sqlite3");
+        IntPtr writer;
+        Check(sqlite3_open_v2(Encoding.UTF8.GetBytes(path+"\0"),out writer,6,IntPtr.Zero)==0,"temporary DB");
+        try {
+            Sql(writer,"PRAGMA journal_mode=WAL; PRAGMA user_version=4; CREATE TABLE tasks(id INTEGER PRIMARY KEY,record BLOB NOT NULL); INSERT INTO tasks VALUES(1,x'00')");
+            using(var store=new TaskStore(path)) {
+                string request;
+                var ticket=Ticket.Create("返回链接",store,true,out request);
+                Check(ticket.Before==1,"high-water id");
+                Sql(writer,"INSERT INTO tasks VALUES(2,x'00')");
+                Check(store.Read(ticket).Count==0,"skip unrelated records");
+                string url="https://example.invalid/Ili%2Fa?url=Az#X";
+                var row=new TaskRow {id=3,source="typed",request=request,submission_id=Guid.NewGuid().ToString(),
+                    state="done",title="OK "+url+" "+ticket.Tag};
+                string data=BitConverter.ToString(Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(row))).Replace("-","");
+                Sql(writer,"INSERT INTO tasks VALUES(3,x'"+data+"')");
+                var record=ticket.Match(store.Read(ticket));
+                string answer;
+                Check(record!=null && ticket.Decode(record,out answer)=="result" && answer==url,"read-only WAL match");
+            }
+        } finally {
+            sqlite3_close(writer);
+            foreach(var suffix in new[]{"","-wal","-shm"}) File.Delete(path+suffix);
+        }
+    }
     static int n;
     static void Check(bool ok,string label) { if(!ok) throw new Exception(label); n++; }
     static void Reject(Action test,string label) {
@@ -14,6 +53,7 @@ internal static class Tests {
     static bool Valid(params string[] args) { return Program.Validate(args)==null; }
     static int Main() {
         Console.OutputEncoding=new UTF8Encoding(false);
+        DatabaseTest();
         Check(Valid("status") && Valid("--version") && Valid("--help"),"basic");
         Check(!Valid("status","extra") && !Valid("nope") && !Valid("run"),"arguments");
         Check(!Valid("result","../secret") && !Valid("wait","ZK12345A"),"bad ID");

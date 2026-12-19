@@ -19,11 +19,10 @@ PACKAGES = {
 def head(en: bool) -> str:
     lang = 'en' if en else 'zh-CN'
     url = PAGES[lang]
-    title = ('Skydive CLI | OpenAI Skydive for macOS agents' if en
-             else 'Skydive CLI | 让任意 Agent 调用 Mac 上的 OpenAI Skydive')
-    desc = ('Use OpenAI Skydive from any agent with shell access to your Mac. Install the unofficial CLI, '
-            'run desktop tasks and verify window snapshots. Optional agent skill.' if en else
-            '用一句提示词安装 Skydive CLI。任何能在 Mac 上运行命令的 Agent 都能调用 OpenAI Skydive，派发桌面任务、查询状态、获取窗口截图。独立开源工具，附通用 Skill 和分步演示。')
+    title = ('Skydive CLI | OpenAI Skydive on Mac and Windows' if en
+             else 'Skydive CLI | 在 Mac 和 Windows 上调用 OpenAI Skydive')
+    desc = ('Run Skydive tasks on macOS or Windows. Retrieve matched JSON replies directly from the local task database.' if en else
+            '在 macOS 或 Windows 上调用 Skydive，派发桌面任务，从本地任务数据库读取匹配的 JSON 回复。')
     social = SITE + 'assets/social' + ('-en' if en else '') + '.png'
     alt = ('Skydive CLI. You direct your agent. It directs Skydive.' if en
            else 'Skydive CLI。你指挥 Agent，它指挥 Skydive。')
@@ -57,14 +56,14 @@ def head(en: bool) -> str:
          'description': desc, 'inLanguage': lang, 'image': social,
          'isPartOf': {'@id': SITE + '#website'}, 'mainEntity': {'@id': app}},
         {'@type': 'SoftwareApplication', '@id': app, 'name': 'Skydive CLI',
-         'url': SITE, 'description': desc, 'operatingSystem': 'macOS',
+         'url': SITE, 'description': desc, 'operatingSystem': ['macOS', 'Windows x64'],
          'applicationCategory': 'DeveloperApplication', 'applicationSubCategory': 'Command-line utility',
-         'softwareRequirements': 'OpenAI Skydive in ChatGPT for Mac, Xcode Command Line Tools',
+         'softwareRequirements': 'Skydive in ChatGPT for Mac or Windows',
          'installUrl': url + '#install', 'license': license_url, 'isAccessibleForFree': True,
          'screenshot': SITE + 'assets/step1.webp', 'sameAs': [REPO, *PACKAGES.values()],
          'author': {'@type': 'Person', 'name': 'Wangnov', 'url': 'https://github.com/Wangnov'}},
         {'@type': 'SoftwareSourceCode', '@id': source, 'name': 'Wangnov/skydive-cli',
-         'codeRepository': REPO, 'programmingLanguage': 'Swift',
+         'codeRepository': REPO, 'programmingLanguage': ['Swift', 'C#'],
          'license': license_url, 'targetProduct': {'@id': app}},
     ]
     schema = json.dumps({'@context': 'https://schema.org', '@graph': graph},
@@ -85,9 +84,9 @@ def generate(root: Path) -> None:
     (root / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n')
     (root / 'llms.txt').write_text(f'''# Skydive CLI
 
-> Wangnov/skydive-cli is an independent MIT-licensed command-line tool and optional agent skill for OpenAI Skydive on macOS. Any agent with shell access to the Mac can use the CLI. Agents with image input can review window snapshots.
+> An independent MIT-licensed CLI for OpenAI Skydive on macOS and Windows x64. Submit desktop tasks and retrieve matched JSON replies from the local task database.
 
-Skydive CLI 让 Agent 通过 Mac 上的官方 Skydive 客户端执行桌面任务。安装提示词为“为我安装 Wangnov/skydive-cli”。本项目由社区独立开发，与 OpenAI 无隶属关系。
+Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安装提示词为“为我安装 Wangnov/skydive-cli”。本项目与 OpenAI 无隶属关系。
 
 ## Start here
 
@@ -98,7 +97,10 @@ Skydive CLI 让 Agent 通过 Mac 上的官方 Skydive 客户端执行桌面任�
 - [English README]({RAW}README.md): Command syntax and troubleshooting.
 - [中文 README]({RAW}README.zh-CN.md): 命令详解及使用边界。
 
-## Choose one installation channel
+## Install v0.2.0
+
+- [macOS universal and Windows x64 archives]({REPO}/releases/tag/v0.2.0)
+- On macOS check the package version before using one of these alternatives.
 
 - [Homebrew]({PACKAGES["Homebrew"]}): `brew install wangnov/tap/skydive-cli`
 - [npm]({PACKAGES["npm"]}): `npm install -g skydive-skill`. The npm package named skydive-cli belongs to a different project.
@@ -107,12 +109,12 @@ Skydive CLI 让 Agent 通过 Mac 上的官方 Skydive 客户端执行桌面任�
 
 ## Operation
 
-- [Commands]({PAGES["en"]}#commands): Check `skydive --version` and `skydive status`. Use one short task at a time. The JSON state frame_ready confirms capture only. Inspect the image at path before continuing.
-- [Privacy and permissions]({PAGES["en"]}#faq): Requires a signed-in, unlocked Mac with Skydive open, Xcode Command Line Tools, Accessibility and Screen Recording. The bundle ID limits the captured window only. Skydive can operate the entire desktop. Never assume timeout cancelled a task.
+- [Commands]({PAGES["en"]}#commands). Check `skydive --version` and `skydive status`. Use `run` or `send` when ready. Use `prepare` for manual submission. Retrieve replies with `wait ID` or `result ID`. Only state=result means a matched answer. Verify important outputs independently.
+- [Permissions]({PAGES["en"]}#faq). Skydive sees and operates the desktop. Automated submission requires Accessibility on Mac and can require an elevated Windows terminal. Read-only retrieval needs the local task database. Never assume timeout cancelled a task.
 
 ## Source and support
 
 - [Repository]({REPO}): Source code and license.
 - [Releases]({REPO}/releases): Published versions.
-- [Issues]({REPO}/issues): Remove private screenshots, paths and task details before reporting.
+- [Issues]({REPO}/issues): Remove private paths and task details before reporting.
 ''')

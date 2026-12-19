@@ -1,107 +1,69 @@
 # Skydive CLI
 
-**你指挥 Agent，它指挥 Skydive。**
+[English](README.md) · [安装指南](INSTALL.md) · [下载版本](https://github.com/Wangnov/skydive-cli/releases) · [可选 Skill](skills/skydive/SKILL.md)
 
-简体中文 · [English](https://github.com/Wangnov/skydive-cli/blob/main/README.md) · [官网](https://skydivecli.com/) · [命令速查](https://skydivecli.com/#commands)
+在 macOS 或 Windows 终端向 OpenAI Skydive 派发桌面任务，从本地任务数据库读取回复，以 JSON 返回给调用方。
 
-任何能在 Mac 上执行本地命令的 Agent 都可以调用 OpenAI Skydive。能读图的 Agent 还可以检查窗口截图，再决定下一步。无需绑定特定模型或安装 Skill。
+**v0.2.0 改变了结果通道。** CLI 只读查询已完成的任务标题，移除了 OCR、截图和 `frame` 命令。旧脚本可用 `run` 获取文字，导出任务请直接核对文件。原来的截图和缓存会保留，旧任务编号不能用于新版查询。
 
-## 让 Agent 安装
+## 安装
 
-复制这句话，发给你的 Agent。
+将下面这句话发给 Agent，让它按照 [INSTALL.md](INSTALL.md) 操作。
 
 ```text
 为我安装 Wangnov/skydive-cli
 ```
 
-**给执行安装的 Agent** 请先读 [INSTALL.md](https://github.com/Wangnov/skydive-cli/blob/main/INSTALL.md)，检查已有命令，选择一种安装方式，按需安装当前宿主的 Skill，再运行 `skydive --version` 和 `skydive status`。请用户本人完成 macOS 授权。
+也可以下载 [macOS 通用版](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.0/skydive-macos-universal.tar.gz) 或 [Windows x64 版](https://github.com/Wangnov/skydive-cli/releases/download/v0.2.0/skydive-windows-x64.zip)。按发布页提供的校验值核对下载文件。系统要求、源码构建和其他安装方式见[安装指南](INSTALL.md)。
 
-## 看图验收
-
-```sh
-skydive frame com.apple.calculator '打开系统计算器，清零后计算 246 加 137，保留算式'
-```
-
-CLI 向标准输出写一条 JSON。下方是示意，实际 path 为本机绝对路径。
-
-```json
-{"id":"ZK123456","state":"frame_ready","target":"com.apple.calculator","path":"…/ZK123456.png","source":"macos_snapshot"}
-```
-
-让 Agent 打开 path 核对结果。如果画面显示 383，就可以继续执行 `skydive frame com.apple.calculator '用当前结果乘以 7'`，再核对是否显示 2681。
-
-## 手动安装
-
-需要可用的官方 Skydive、已登录且解锁的 macOS 图形会话以及 Xcode 命令行工具。首次安装开发工具可运行 `xcode-select --install`。本项目是独立的第三方工具，与 OpenAI 无隶属关系。已在 Apple Silicon Mac 上验证。
-
-推荐使用 Homebrew 安装。下方第二行可选，按需将 codex 换为 claude、antigravity 或 agy。
+先在 ChatGPT 桌面端打开 Skydive，自行完成首次设置并解锁桌面。CLI 通过 Mac 辅助功能或 Windows UI Automation 提交指令，读取结果无需录屏权限。**Skydive 本身可以查看和操作桌面。** 请收起敏感窗口，避免提交机密信息。
 
 ```sh
-brew install wangnov/tap/skydive-cli
-bash "$(brew --prefix skydive-cli)/share/skydive-cli/install-skill.sh" codex
-```
-
-也可以选择以下一种方式安装。每个包都提供 `skydive` 命令，使用系统 Swift 运行相同源码，启动时会有短暂编译开销。
-
-| 渠道 | 安装命令 |
-|---|---|
-| [npm](https://www.npmjs.com/package/skydive-skill) | `npm install -g skydive-skill` |
-| [PyPI](https://pypi.org/project/skydive-cli/) | `uv tool install skydive-cli` 或在虚拟环境中运行 `python -m pip install skydive-cli` |
-| [crates.io](https://crates.io/crates/skydive-cli) | `cargo install skydive-cli --locked` |
-
-安装后运行 `skydive --version` 和 `skydive status`。注意 npm 上的 `skydive-cli` 属于其他项目。
-
-### 从源码安装
-
-```sh
-git clone https://github.com/Wangnov/skydive-cli.git
-cd skydive-cli
-make test
-make install
-export PATH="$HOME/.local/bin:$PATH"
 skydive --version
 skydive status
+skydive run '只返回 Il1i-LI0O-83，保留大小写，不打开或更改任何内容'
 ```
 
-默认安装到 ~/.local/bin，遇到同名文件会停止。也可直接用 ./skydive。先在 ChatGPT 中打开 Skydive 并完成设置。在 macOS 的「隐私与安全性」里按系统提示为实际运行命令的终端或宿主授权「辅助功能」和「屏幕录制」，必要时重启宿主。成功时 status 显示 idle 和 screen_access 为 true。
+最后一条会派发真实任务，消耗账号额度。以下为省略部分字段的返回示例。
 
-## 安装 Skill（可选）
-
-[Skill](https://github.com/Wangnov/skydive-cli/blob/main/skills/skydive/SKILL.md) 会按步骤选择工具。比如整理下载目录时，Skydive 负责访达操作和视觉检查，当前 Agent 用本地工具批量移动、查重并核对清单。升级 CLI 后，已有的 Skill 副本需要另行更新，请先比对本地修改。
-
-在仓库根目录选择对应的一行。脚本只复制同一份 SKILL.md，已有目录不会覆盖。安装后重新启动对应 Agent 会话，并确保它能运行 skydive。
-
-| Agent | 命令 | 安装目录 |
-|---|---|---|
-| Codex | `bash install-skill.sh codex` | ~/.agents/skills/skydive |
-| Antigravity | `bash install-skill.sh antigravity` | ~/.gemini/antigravity/skills/skydive |
-| Antigravity CLI | `bash install-skill.sh agy` | ~/.gemini/antigravity-cli/skills/skydive |
-| Claude Code | `bash install-skill.sh claude` | ~/.claude/skills/skydive |
-
-其他 Agent 可以将 [skills/skydive](https://github.com/Wangnov/skydive-cli/tree/main/skills/skydive) 复制到宿主支持的技能目录，或直接运行 CLI。试着告诉 Agent「用 Skydive 打开计算器算 87 乘 9，看图核对结果」。
+```json
+{"id":"ZK123456","state":"result","text":"Il1i-LI0O-83","source":"skydive_task_title","request_matched":true}
+```
 
 ## 命令
 
-| 调用 | 返回 |
+| 命令 | 作用 |
 |---|---|
-| `skydive status` | 整个客户端的 idle、working、active 或 unknown 状态 |
-| `skydive frame BUNDLE_ID '任务'` | 等待任务结束，截取指定应用最前面的可见普通窗口 |
-| `skydive frame screen '任务'` | 显式截取整个主屏幕，可能包含其他应用 |
-| `skydive run '任务'` | 尝试识别带编号的单行标注，返回 text |
-| `skydive send '任务'` | 异步派发文字任务并返回本地编号 |
-| `skydive wait ID` | 等待文字结果或取回已缓存的结果 |
-| `skydive result ID` | 立即检查缓存或可见文字标注 |
+| `skydive status` | 查看 `ready` 是否可自动派发，`result_store` 是否可读取任务库。 |
+| `skydive run [--url] '任务'` | 派发一次，最多等待约 90 秒。 |
+| `skydive send [--url] '任务'` | 短暂等待，返回任务编号或已经完成的结果。 |
+| `skydive prepare [--url] '任务'` | 仅生成完整的 `request` 和编号，由用户原样提交。 |
+| `skydive wait ID` | 等待本次任务的完成记录。 |
+| `skydive result ID` | 立即查询相同的任务记录。 |
 
-## 使用边界与隐私
+一次派发一条单行任务，最多 800 个 UTF-16 单元，不含首尾空格。已有草稿时请先自行处理。Windows 普通终端遇到 `access_denied` 且 `result_store=true` 时，可用以下方式操作。
 
-* 工具通过辅助功能和定向键盘事件操作官方客户端，不读取账户令牌。Skydive 本身会使用当前账户、查看屏幕并控制桌面。Bundle ID 仅限制 CLI 的截图范围。请先收起敏感窗口，任务参数可能进入 shell 历史。
-* 浮窗已显示但读不到输入框时，CLI 会通过辅助功能查询 Skydive 浮窗中心的控件，在客户端空闲时重试，不点击桌面。已有草稿会保留。若仍未识别，请点开 `Control computer`，用 `skydive status` 核对后再试。
-* 一次派发一条单行指令，最长 800 个 UTF-16 单元。运行时避免操作电脑。CLI 依赖英文菜单和控件名称，官方更新可能导致失效。截图是客户端回到空闲状态时的本机画面，无法保证任务成功。标注 OCR 可能遗漏或误读，异步派发后请及时 wait。
-* 退出码 0 表示命令正常返回，1 表示错误，2 表示没有确认结果。等待约 90 秒后超时，客户端可能仍在执行。先检查状态和实际操作结果，切勿自动重复提交。如需中止，请使用官方客户端的 Stop Skydive。
-* 截图和短文本存于 `~/Library/Application Support/SkydiveAXCLI/`，保留至手动删除。卸载时删除自己安装的可执行文件和对应的 Skill 目录，按需清理缓存。反馈问题前请移除私人路径、截图及任务数据。
+```powershell
+$t = skydive prepare '返回当前选中文档的标题' | ConvertFrom-Json
+$t.request
+# 将显示的完整指令原样提交给 Skydive 一次，保留末尾标记。
+skydive wait $t.id
+```
+
+Windows 自动派发需要有权访问官方输入框的终端，部分机器需要同一账号下的管理员 PowerShell。请先检查源码。程序不会自动提权。macOS 自动派发需要给终端或 Agent 宿主辅助功能权限。两个平台的结果读取均不依赖界面权限。
+
+## 如何判断结果可信
+
+CLI 记录提交前的最大任务编号、完整请求摘要和随机尾标。它只读打开唯一活动的 schema 4 任务库，要求新任务的输入方式和请求全文匹配，核对任务编号、提交编号、完成状态及标题格式。无法确认就返回未确认状态。[任务标题回传思路](https://github.com/PallavAg/skydive-mac-cli/blob/main/docs/title-replies.md)依赖未公开的客户端数据结构，更新后可能失效。
+
+`--url` 要求返回完整的 HTTP(S) 链接，保留原始大小写、转义与片段，不访问链接。**匹配成功说明返回值属于这条任务记录。** 模型仍可能写错答案或在尾标前省略内容。该记录没有官方签名，重要操作还应核对原始文件、服务接口或业务记录。
+
+退出码 0 表示命令正常返回，只有 `state=result` 表示拿到了成功回复。1 表示参数或前置条件有误。2 表示失败、等待中或未确认。超时后客户端可能仍在执行，先查询同一编号，避免重复派发。需要中止时在客户端选择 Stop Skydive。
+
+官方客户端可能保存任务原文和标题。CLI 只保存匹配凭据，位置为 `~/Library/Application Support/SkydiveAXCLI/tickets-v1` 或 `%LOCALAPPDATA%\SkydiveAXCLI\tickets-v1`。CLI 不读取账户令牌或对话历史。凭据遗失、任务被删除、任务库未打开或存在多个配置时，可能无法重取结果。
 
 ## 开发
 
-`make test` 在本机编译 Swift，检查输入框恢复逻辑、参数边界和临时目录中的 Skill 安装行为，不会派发真实任务。桌面验收请使用上面的计算器例子。
+Mac 执行 `make test`。Windows 执行 `.\windows\build.ps1 -Tests`。测试使用模拟数据，不派发真实任务。另见 [Windows 说明](windows/README.zh-CN.md) 和 [版本记录](CHANGELOG.md)。
 
-[MIT 许可证](https://github.com/Wangnov/skydive-cli/blob/main/LICENSE)
+独立项目，与 OpenAI 无隶属关系。[MIT 许可证](LICENSE)

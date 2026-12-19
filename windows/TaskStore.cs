@@ -23,6 +23,7 @@ internal sealed class TaskStore : IDisposable {
     [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern IntPtr sqlite3_column_blob(IntPtr stmt,int i);
     [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_column_bytes(IntPtr stmt,int i);
     [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_bind_int64(IntPtr stmt,int i,long value);
+    [DllImport(Lib,CallingConvention=CallingConvention.Cdecl)] static extern int sqlite3_bind_text(IntPtr stmt,int i,byte[] value,int size,IntPtr destructor);
     static readonly UTF8Encoding Utf8=new UTF8Encoding(false,true);
     internal readonly string Profile;
     IntPtr db;
@@ -76,14 +77,17 @@ internal sealed class TaskStore : IDisposable {
         } finally { sqlite3_finalize(s); }
     }
     internal List<TaskRow> Read(Ticket ticket) {
-        if(ticket.Profile!=Profile || ticket.Before>HighWater()) throw new IOException("任务库已更换或回退。");
+        if(ticket.Profile!=Profile || Scalar("PRAGMA user_version")!=4 || ticket.Before>HighWater()) throw new IOException("任务库已更换或回退。");
         var list=new List<TaskRow>();
-        var s=Prepare("SELECT id,record FROM tasks WHERE id>?1 ORDER BY id LIMIT 257");
+        // Only decode records containing this ticket's random marker.
+        var s=Prepare("SELECT id,record FROM tasks WHERE id>?1 AND instr(CAST(record AS TEXT),?2)>0 ORDER BY id LIMIT 257");
         try {
             Check(sqlite3_bind_int64(s,1,ticket.Before));
+            var marker=Utf8.GetBytes(ticket.Tag);
+            Check(sqlite3_bind_text(s,2,marker,marker.Length,new IntPtr(-1)));
             int rc;
             while((rc=sqlite3_step(s))==100) {
-                if(list.Count>=256) throw new IOException("新增任务过多，无法可靠匹配。");
+                if(list.Count>=256) throw new IOException("候选任务过多，无法可靠匹配。");
                 long id=sqlite3_column_int64(s,0);
                 int n=sqlite3_column_bytes(s,1);
                 if(n<=0 || n>1024*1024) throw new IOException("任务记录大小异常。");
