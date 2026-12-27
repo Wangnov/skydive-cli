@@ -1,4 +1,4 @@
-# Install Skydive CLI 0.3.0
+# Install Skydive CLI 0.3.1
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Latest stable release](https://github.com/Wangnov/skydive-cli/releases/latest)
 
@@ -12,7 +12,7 @@
 
 ## Verified release archive
 
-Use the [latest release API](https://api.github.com/repos/Wangnov/skydive-cli/releases/latest) to resolve a single stable tag. The examples below pin [v0.3.0](https://github.com/Wangnov/skydive-cli/releases/tag/v0.3.0). Replace `codex` with your host ID. No Node, Python, Rust or compiler is required. Inspect scripts before executing. Checksums detect corrupted downloads. These binaries do not have publisher signatures. Respect local execution policy.
+Use the [latest release API](https://api.github.com/repos/Wangnov/skydive-cli/releases/latest) to resolve a single stable tag. The examples below pin [v0.3.1](https://github.com/Wangnov/skydive-cli/releases/tag/v0.3.1). Replace `codex` with your host ID. No Node, Python, Rust or compiler is required. Inspect scripts before executing. Checksums detect corrupted downloads. These binaries do not have publisher signatures. Respect local execution policy.
 
 ### macOS
 
@@ -21,7 +21,7 @@ Use the [latest release API](https://api.github.com/repos/Wangnov/skydive-cli/re
   set -eu
   dir=$(mktemp -d)
   cd "$dir"
-  base=https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0
+  base=https://github.com/Wangnov/skydive-cli/releases/download/v0.3.1
   file=skydive-macos-universal.tar.gz
   curl -fLSs "$base/$file" -o "$file"
   curl -fLSs "$base/SHA256SUMS" -o SHA256SUMS
@@ -39,7 +39,7 @@ For a managed CLI, substitute `bash install.sh codex --skill-only`. Direct insta
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -Type Directory -Path $dir | Out-Null
-$base = 'https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0'
+$base = 'https://github.com/Wangnov/skydive-cli/releases/download/v0.3.1'
 $file = 'skydive-windows-x64.zip'
 $zip = Join-Path $dir $file
 Invoke-WebRequest "$base/$file" -OutFile $zip -UseBasicParsing
@@ -58,12 +58,12 @@ Choose one. npm and PyPI include the native programs. Cargo builds from source a
 
 ```sh
 npm install -g skydive-skill
-uv tool install skydive-cli==0.3.0
+uv tool install --refresh skydive-cli==0.3.1
 cargo install skydive-cli --locked
 brew install wangnov/tap/skydive-cli
 ```
 
-For Windows, require 0.3.0 or later. If your mirror only offers earlier versions, use the verified GitHub archive. Older Python releases may install on Windows but only run on Mac.
+For multiple Windows profiles, require 0.3.1 or later. If your mirror only offers earlier versions, use the verified GitHub archive. Python releases before 0.3.0 may install on Windows but only run on Mac.
 
 The npm name `skydive-cli` is unrelated. For a local source build use `make` on macOS or `.\windows\build.ps1` on Windows. To remove the CLI, use its package manager or remove the exact direct binary and its adjacent checksum file. Keep shared PATH entries, custom skills and official client data intact.
 

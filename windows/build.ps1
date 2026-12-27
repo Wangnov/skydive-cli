@@ -14,7 +14,7 @@ if (!(Test-Path -LiteralPath $interop)) {
     if ($LASTEXITCODE) { throw 'UI Automation import failed' }
 }
 $refs = @("/link:$interop","/r:System.Security.dll","/r:System.Web.Extensions.dll")
-$files = @('Native.cs','Client.cs','TaskStore.cs','Ticket.cs','Program.cs') | ForEach-Object {Join-Path $PSScriptRoot $_}
+$files = @('Native.cs','ActiveStore.cs','Client.cs','TaskStore.cs','Ticket.cs','Program.cs') | ForEach-Object {Join-Path $PSScriptRoot $_}
 if ($Tests) {
     $files += (Join-Path $PSScriptRoot 'Tests.cs')
     $files += '/main:Tests'

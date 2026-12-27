@@ -28,14 +28,27 @@ internal sealed class TaskStore : IDisposable {
     internal readonly string Profile;
     IntPtr db;
     static bool Regular(string path) { return (File.GetAttributes(path)&FileAttributes.ReparsePoint)==0; }
-    internal static string Locate() {
+    static bool Active(string file) {
+        return new[]{"-wal","-shm"}.All(s=>File.Exists(file+s) && Regular(file+s));
+    }
+    internal static string Locate(int pid,StoreProbe probe) {
         string root=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),".codex","skydive","tasks");
-        if(!Directory.Exists(root) || !Regular(root)) throw new IOException("没有找到 Skydive 任务库，请先完成设置。");
+        if(!Directory.Exists(root) || !Regular(root)) {
+            probe.Reason="missing";
+            throw new IOException("没有找到 Skydive 任务库，请先完成设置。");
+        }
         var files=Directory.GetDirectories(root,"com.openai.skydive.*").Where(Regular)
             .SelectMany(dir=>Directory.GetDirectories(dir)).Where(Regular)
             .Select(p=>Path.Combine(p,"primary.sqlite3")).Where(File.Exists).Where(Regular).ToList();
-        if(files.Count!=1) throw new IOException("需要唯一的 Skydive 任务库，当前检测到 "+files.Count+" 个。");
-        return files[0];
+        long start=pid==0 ? 0 : Native.Started(pid);
+        Func<string,bool> owns=null;
+        if(start>0 && Native.IsOfficial(pid)) owns=file=>FileOwners.HeldBy(file,pid,start);
+        var selected=probe.Select(files,Active,owns);
+        if(files.Count>1 && (Native.ClientPid()!=pid || Native.Started(pid)!=start)) {
+            probe.Reason="client_changed";
+            throw new IOException("Skydive 实例已更换，请重新检查状态。");
+        }
+        return selected;
     }
     internal TaskStore(string file) {
         Profile=Ticket.Hash(Path.GetFullPath(file));

@@ -30,11 +30,10 @@ internal static class Native {
     [DllImport("user32.dll")] static extern IntPtr OpenInputDesktop(uint flags,bool inherit,uint access);
     [DllImport("user32.dll")] static extern bool CloseDesktop(IntPtr desktop);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool GetUserObjectInformation(IntPtr obj,int info,StringBuilder name,int size,out int needed);
-    [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr h,out Rect bounds);
 
     [DllImport("user32.dll")] internal static extern bool SetProcessDpiAwarenessContext(IntPtr context);
     [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint tid,ref GuiInfo info);
-    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool PostMessage(IntPtr h,uint msg,IntPtr key,IntPtr flags);
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h,int attribute,out int result,int size);
@@ -51,6 +50,16 @@ internal static class Native {
             var s=new StringBuilder(256);
             return GetUserObjectInformation(h,2,s,512,out n) && String.Equals(s.ToString(),"Default",StringComparison.OrdinalIgnoreCase);
         } finally { CloseDesktop(h); }
+    }
+    [DllImport("kernel32.dll")]
+    static extern bool GetProcessTimes(IntPtr process,out long created,out long exited,out long kernel,out long user);
+    internal static long Started(int pid) {
+        IntPtr p=OpenProcess(0x1000,false,pid);
+        if(p==IntPtr.Zero) return 0;
+        try {
+            long created,exited,kernel,user;
+            return GetProcessTimes(p,out created,out exited,out kernel,out user) ? created : 0;
+        } finally { CloseHandle(p); }
     }
     internal static bool IsOfficial(int pid) {
         IntPtr p=OpenProcess(0x1000,false,pid);
@@ -69,15 +78,20 @@ internal static class Native {
             return value==1;
         } finally { if(token!=IntPtr.Zero) CloseHandle(token); CloseHandle(p); }
     }
-    internal static int ClientPid() {
-        int session=Process.GetCurrentProcess().SessionId;
+    internal static int[] ClientPids() {
+        int session;
+        using(var self=Process.GetCurrentProcess()) session=self.SessionId;
         var ids=new List<int>();
         foreach (var p in Process.GetProcessesByName("Skydive")) using(p) {
             try { if (IsOfficial(p.Id) && p.SessionId==session) ids.Add(p.Id); }
             catch (InvalidOperationException) { }
         }
-        if (ids.Count>1) throw new InvalidOperationException("检测到多个 Skydive 实例，请只保留一个。");
-        return ids.Count==0 ? 0 : ids[0];
+        return ids.ToArray();
+    }
+    internal static int ClientPid() {
+        var ids=ClientPids();
+        if (ids.Length>1) throw new InvalidOperationException("检测到多个 Skydive 实例，请只保留一个。");
+        return ids.Length==0 ? 0 : ids[0];
     }
     internal static List<IntPtr> Windows(int pid) {
         var result=new List<IntPtr>();

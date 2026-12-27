@@ -1,6 +1,6 @@
 {
   "name": "skydive-skill",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Unofficial OpenAI Skydive CLI and agent skill for macOS and Windows x64. Submit desktop tasks, check status and retrieve JSON replies.",
   "os": [
     "darwin",

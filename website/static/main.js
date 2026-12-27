@@ -39,7 +39,7 @@ const mac=/^Mac/i.test(platform) && navigator.maxTouchPoints<2;
 const download=$('#download');
 function selectDownload(win) {
   const file=win?'skydive-windows-x64.zip':'skydive-macos-universal.tar.gz';
-  download.href='https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/'+file;
+  download.href='https://github.com/Wangnov/skydive-cli/releases/download/v0.3.1/'+file;
   download.firstChild.nodeValue=(en?'Download for ':'下载 ')+(win?'Windows x64':'macOS');
 }
 if(mac)selectDownload(false);

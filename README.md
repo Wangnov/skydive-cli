@@ -16,8 +16,8 @@ Install Wangnov/skydive-cli for me
 
 | Platform | CLI and Skill | Optional frame |
 |---|---|---|
-| macOS 14+ · Apple Silicon and Intel | [Universal download](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-macos-universal.tar.gz) | Window or main screen |
-| Windows 10 22H2+ · x64 | [Windows ZIP](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.0/skydive-windows-x64.zip) | Text replies only |
+| macOS 14+ · Apple Silicon and Intel | [Universal download](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.1/skydive-macos-universal.tar.gz) | Window or main screen |
+| Windows 10 22H2+ · x64 | [Windows ZIP](https://github.com/Wangnov/skydive-cli/releases/download/v0.3.1/skydive-windows-x64.zip) | Text replies only |
 
 Both platforms submit desktop tasks to OpenAI Skydive and return matched SQLite replies as JSON. Agents can call the CLI without a skill. Linux, WSL and native Windows ARM are unsupported.
 
@@ -27,7 +27,7 @@ Both platforms submit desktop tasks to OpenAI Skydive and return matched SQLite 
 
 ```sh
 npm install -g skydive-skill
-uv tool install skydive-cli==0.3.0
+uv tool install --refresh skydive-cli==0.3.1
 cargo install skydive-cli --locked
 brew install wangnov/tap/skydive-cli
 ```
@@ -61,7 +61,7 @@ The last command submits a real task and uses your account quota. An example rep
 
 For a visual check on macOS, use `skydive frame com.apple.calculator 'Calculate 246 + 137 and leave the result visible'`. This submits a new task. After the matching task finishes and Skydive is idle, open the local PNG at `path` when `state=frame_ready`. This is a desktop snapshot, independent of the text reply. Use `result ID` for the reply. Only use `screen` instead of a bundle ID with explicit permission to capture the main display. Missing windows never trigger a full-screen fallback. PNGs stay in the local ticket directory until deleted. Windows supports text replies only.
 
-Use one single-line task at a time, up to 800 UTF-16 units, without leading or trailing whitespace. Preserve existing drafts. On Windows, if `state` is `access_denied` but `result_store` is true, use a standard PowerShell session as follows.
+Use one single-line task at a time, up to 800 UTF-16 units, without leading or trailing whitespace. Preserve existing drafts. On Windows, check `store` and `uia` separately. Multiple profiles require exactly one task database held by the official client. If `state` is `controls_unavailable` or `access_denied` but `result_store` is true, use a standard PowerShell session as follows.
 
 ```powershell
 $t = skydive prepare 'Return the selected document title' | ConvertFrom-Json
@@ -78,7 +78,7 @@ The CLI records the high-water task ID, a digest of the complete request, and a 
 
 `--url` accepts an absolute HTTP(S) URL and returns the original characters, including case, escapes and fragments. It never visits the address. **Matching identifies the recorded reply.** The model can still supply an incorrect value or shorten the answer before writing the marker. Verify consequential results against the source file, service or business record. This is not a signed attestation.
 
-Exit 0 indicates a normal command return. Only `state=result` contains a successful answer. Exit 1 means invalid arguments or an unmet prerequisite. Exit 2 means a failed, pending or unconfirmed outcome. Recheck the ID before doing anything else. A timeout does not stop a task. Choose Stop Skydive in the official app to cancel.
+Exit 0 indicates a normal command return. Only `state=result` contains a successful answer. Exit 1 means invalid arguments or an unmet prerequisite. Exit 2 means a failed, pending or unconfirmed outcome. Recheck the ID before doing anything else. If Windows reports `paused`, check the prompt in Skydive and reuse the same ID with `wait`. A timeout does not stop a task. Choose Stop Skydive in the official app to cancel.
 
 Task text and titles can remain in the official app. The CLI saves local matching metadata under `~/Library/Application Support/SkydiveAXCLI/tickets-v1` or `%LOCALAPPDATA%\SkydiveAXCLI\tickets-v1`. It does not read credentials or conversation history. A missing receipt, deleted record, inaccessible database or ambiguous profile can prevent retrieval.
 

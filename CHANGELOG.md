@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Windows now identifies the active task database by the official process and its start time when multiple profiles exist. Ambiguous selections stop before submission.
+- Windows reports database and UI Automation diagnostics separately. A focused input container alone does not count as an editor or proof of access denial.
+- A paused task keeps its original ticket. Check Skydive and use `wait ID` instead of submitting again.
+
 ## 0.3.0
 
 - One prompt installs the native CLI and matching skill on macOS 14+ or Windows x64 using the agent guide and platform installers.

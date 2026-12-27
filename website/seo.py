@@ -58,7 +58,7 @@ def head(en: bool) -> str:
         {'@type': 'SoftwareApplication', '@id': app, 'name': 'Skydive CLI',
          'url': SITE, 'description': desc, 'operatingSystem': ['macOS', 'Windows x64'],
          'applicationCategory': 'DeveloperApplication', 'applicationSubCategory': 'Command-line utility',
-         'softwareVersion': '0.3.0', 'softwareRequirements': 'Skydive in ChatGPT for Mac or Windows',
+         'softwareVersion': '0.3.1', 'softwareRequirements': 'Skydive in ChatGPT for Mac or Windows',
          'installUrl': url + '#install', 'license': license_url, 'isAccessibleForFree': True,
          'screenshot': SITE + 'assets/step1.webp', 'sameAs': [REPO, *PACKAGES.values()],
          'author': {'@type': 'Person', 'name': 'Wangnov', 'url': 'https://github.com/Wangnov'}},
@@ -97,17 +97,19 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 - [English README]({RAW}README.md): Command syntax and troubleshooting.
 - [中文 README]({RAW}README.zh-CN.md): 命令详解及使用边界。
 
-## Install v0.3.0
+## Install v0.3.1
 
-- [macOS universal and Windows x64 archives]({REPO}/releases/tag/v0.3.0)
+- [macOS universal and Windows x64 archives]({REPO}/releases/tag/v0.3.1)
 - Read [INSTALL.md]({RAW}INSTALL.md) first. Install the CLI and matching skill for the current host. Prefer a verified release archive. npm and PyPI include native programs for both systems. Cargo requires a native build toolchain. Homebrew is for Mac only.
 
 - [Homebrew]({PACKAGES["Homebrew"]}): `brew install wangnov/tap/skydive-cli`
 - [npm]({PACKAGES["npm"]}): `npm install -g skydive-skill`. The npm package named skydive-cli belongs to a different project.
-- [PyPI]({PACKAGES["PyPI"]}): `uv tool install skydive-cli==0.3.0`
+- [PyPI]({PACKAGES["PyPI"]}): `uv tool install --refresh skydive-cli==0.3.1`
 - [Cargo]({PACKAGES["Cargo"]}): `cargo install skydive-cli --locked`
 
 ## Operation
+
+- On Windows, check `store` and `uia` independently. If `result_store=true` but controls are unavailable, use `prepare` and manual submission. For a paused task keep the ID and resume with `wait` after the user checks Skydive. Never submit twice.
 
 - On macOS, `skydive frame com.apple.calculator 'Calculate 246 + 137'` submits a new task and returns a local window PNG path on frame_ready. Only capture the main display with explicit permission. Text commands never capture. Multiple Mac profiles require a single identifiable open task database.
 

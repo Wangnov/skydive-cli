@@ -16,7 +16,7 @@ if (!$SkillOnly) {
     if ($old -and $old.Source -ne $dst) {throw "Use the existing installation channel: $($old.Source)"}
     if ((IsLink $dst) -or (IsLink "$dst.sha256")) {throw 'Preserved existing link.'}
     $hash=(Get-FileHash -LiteralPath $src).Hash
-    $known=@($hash,'CD1E6BBE1B331BCBDD0759194DF31BA18E41742B4D58847ACEAE33860B87434D','A7042FFB435F3DF0593ABE4CB8C5B96207279B92965D588B259CCF5573A10B3E')
+    $known=@($hash,'3DC872ACE7E9EAA71798FB88B631AE658BB73E66E996F807B3610A531729F5C1','CD1E6BBE1B331BCBDD0759194DF31BA18E41742B4D58847ACEAE33860B87434D','A7042FFB435F3DF0593ABE4CB8C5B96207279B92965D588B259CCF5573A10B3E')
     if (Test-Path -LiteralPath "$dst.sha256") {$known+=Get-Content -LiteralPath "$dst.sha256"}
     if ((Test-Path -LiteralPath $dst) -and $known -notcontains (Get-FileHash -LiteralPath $dst).Hash) {throw "Preserved unmanaged $dst"}
     [IO.Directory]::CreateDirectory($bin) | Out-Null

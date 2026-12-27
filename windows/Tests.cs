@@ -28,6 +28,11 @@ internal static class Tests {
                 string request;
                 var ticket=Ticket.Create("返回链接",store,true,out request);
                 Check(ticket.Before==1,"high-water id");
+                var profile=ticket.Profile;
+                ticket.Profile="other";
+                try { store.Read(ticket); throw new Exception("accepted different profile"); }
+                catch(IOException) { n++; }
+                ticket.Profile=profile;
                 Sql(writer,"INSERT INTO tasks VALUES(2,x'00')");
                 Check(store.Read(ticket).Count==0,"skip unrelated records");
                 string url="https://example.invalid/Ili%2Fa?url=Az#X";
@@ -44,6 +49,76 @@ internal static class Tests {
             foreach(var suffix in new[]{"","-wal","-shm"}) File.Delete(path+suffix);
         }
     }
+    static void StoreTests() {
+        string[] files={"a","b"};
+        var probe=new StoreProbe();
+        Check(probe.Select(files,x=>true,x=>x=="b")=="b" && probe.Matched==1 && probe.LiveFiles==2,
+            "select by process, not enumeration order or stale WAL files");
+        Check(new StoreProbe().Select(new[]{"a"},x=>true,null)=="a","single profile compatibility");
+        Check(new StoreProbe().Select(files,x=>x=="b",x=>x=="b")=="b","one active pair");
+        StoreReject("missing",new string[0],x=>true,x=>true);
+        StoreReject("inactive",files,x=>false,x=>true);
+        StoreReject("no_match",files,x=>true,x=>false);
+        StoreReject("no_match",files,x=>x=="b",x=>x=="a");
+        StoreReject("ambiguous",files,x=>true,x=>true);
+        StoreReject("client_required",files,x=>true,null);
+        StoreReject("probe_failed",files,x=>true,x=>{
+            if(x=="b") throw new System.ComponentModel.Win32Exception(5);
+            return true;
+        });
+        var owner=new FileOwners.Identity {Pid=12,Low=0xabcdef12,High=0x01234567};
+        long created=0x01234567abcdef12;
+        Check(owner.Matches(12,created) && !owner.Matches(13,created) &&
+            !owner.Matches(12,created+1) && !owner.Matches(12,created+(1L<<32)), "PID and full FILETIME");
+        var file=Path.GetTempFileName();
+        var other=Path.GetTempFileName();
+        try {
+            int pid;
+            using(var self=System.Diagnostics.Process.GetCurrentProcess()) pid=self.Id;
+            long start=Native.Started(pid);
+            using(var fs=File.Open(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite)) {
+                Check(FileOwners.HeldBy(file,pid,start),"Restart Manager finds held file");
+                Check(!FileOwners.HeldBy(file,pid,start-1),"reject PID reuse");
+                var pair=new[]{other,file};
+                Func<string,bool> owns=x=>FileOwners.HeldBy(x,pid,start);
+                Check(new StoreProbe().Select(pair,x=>true,owns)==file,"one real holder");
+                using(var second=File.OpenRead(other)) StoreReject("ambiguous",pair,x=>true,owns);
+            }
+            Check(!FileOwners.HeldBy(file,pid,start),"released file not active");
+        } finally { File.Delete(file); File.Delete(other); }
+    }
+    static void StoreReject(string reason,string[] files,Func<string,bool> live,Func<string,bool> owns) {
+        var probe=new StoreProbe();
+        try { probe.Select(files,live,owns); }
+        catch(IOException) { Check(probe.Reason==reason,"store reason "+reason); return; }
+        throw new Exception("expected rejection: "+reason);
+    }
+    static void UiTests() {
+        var s=new Snapshot {Nodes=1,Windows=1,Foreground=true,InputSite=true};
+        s.Classify();
+        Check(!s.Ready && s.State=="controls_unavailable" && !s.Blocked && s.HResult==null,"pane alone is not denial");
+        Check(Program.UiHint(s,true,true).Contains("TaskText"),"focused container guidance");
+        Check(!Client.Editor(50033,"TaskText","Control computer") && !Client.Editor(50004,"Other","Control computer"),
+            "reject unrelated control and conflicting ID");
+        Check(Client.Editor(50004,"","控制电脑"),"localized fallback");
+        s.Fault(new COMException("test",unchecked((int)0x80070005)),"tree");
+        s.Classify();
+        Check(!s.Ready && s.State=="access_denied" && s.HResult=="0x80070005" && s.FailureStep=="tree","actual denial");
+        s=new Snapshot();
+        s.Fault(new COMException("test",unchecked((int)0x80040201)),"focus");
+        s.Classify();
+        Check(!s.Ready && !s.Blocked && s.Incomplete && s.State=="unknown","transient UIA failure");
+        s=new Snapshot {Ambiguous=true,HasEditor=true}; s.Classify();
+        Check(!s.Ready && s.State=="unknown","ambiguous controls");
+        s=new Snapshot {HasEditor=true,ReadOnly=true}; s.Classify();
+        Check(!s.Ready && Program.UiHint(s,true,true).Contains("不可写"),"read-only editor");
+        s=new Snapshot {HasEditor=true,HasDraft=true}; s.Classify();
+        Check(!s.Ready && Program.UiHint(s,true,true).Contains("草稿"),"draft protected");
+        s=new Snapshot {HasEditor=true,Paused=Client.IsPaused(50020,"Title","Usage, Paused · remaining")};
+        s.Classify();
+        Check(s.State=="paused" && !s.Ready && Client.IsPaused(50000,"Action","Continue") &&
+            !Client.IsPaused(50004,"TaskText","Continue"),"pause overrides idle");
+    }
     static int n;
     static void Check(bool ok,string label) { if(!ok) throw new Exception(label); n++; }
     static void Reject(Action test,string label) {
@@ -53,6 +128,8 @@ internal static class Tests {
     static bool Valid(params string[] args) { return Program.Validate(args)==null; }
     static int Main() {
         Console.OutputEncoding=new UTF8Encoding(false);
+        StoreTests();
+        UiTests();
         DatabaseTest();
         Check(Valid("status") && Valid("--version") && Valid("--help"),"basic");
         Check(!Valid("status","extra") && !Valid("nope") && !Valid("run"),"arguments");

@@ -1,6 +1,6 @@
 # Skydive CLI · Windows x64
 
-版本 `0.3.0`。下载预编译包或从源码构建，详见[安装指南](../INSTALL.md)。
+版本 `0.3.1`。下载预编译包或从源码构建，详见[安装指南](../INSTALL.md)。
 
 ## 先看可用状态
 
@@ -11,7 +11,24 @@ skydive status
 
 如果当前目录有未安装的程序，请使用 `.\skydive.exe`。同一个 Windows 账号下，普通 PowerShell 可以运行 `prepare`、`result` 和 `wait`。当 `result_store` 为 true 时，结果读取通道可用。`ready` 表示能否自动派发。
 
-Skydive 桌面端拥有 UIAccess，部分机器的普通终端无法访问输入框。若返回 `access_denied`，可用下方的手动派发方式。自动派发需要在同一用户可以访问 Skydive 控件的终端中运行。本机验证使用了管理员 PowerShell，CLI 自身不会提权。请先检查源码，仅在信任该程序时以管理员身份运行。
+### 分开判断任务库与窗口
+
+`status` 同时检查两条通道。只有 `ready=true` 且 `result_store=true` 时才自动派发。`ui_access` 是官方客户端的标志，不能证明调用方看得见输入框。
+
+| 观察到的状态 | 含义与操作 |
+|---|---|
+| `store.method=restart_manager` 且 `store.matched=1` | 有多个库，已按官方客户端 PID 和启动时间确认唯一持有者。仍需检查 `result_store`，确保库能读且结构兼容。 |
+| `store.reason=no_match`、`ambiguous`、`client_required` 或 `probe_failed` | 无法唯一确认活动库。请在打开 Skydive 的同一用户桌面重新检查。不要删除其他库或 WAL、SHM 文件。 |
+| `controls_unavailable` 且 `uia.focus=input_site` | 焦点在 WinUI 容器，无法核实可写的任务输入框。先展开 Control computer，在同一桌面检查。若仍然不可见，使用下方的手动提交方式。 |
+| `access_denied` | Windows 明确拒绝了控件访问。`uia.failed_step` 和 `uia.hresult` 标明失败位置与错误码。 |
+| `paused` | 请用户检查官方客户端的暂停提示。已有编号时处理完提示后调用 `skydive wait ID`，不要再发一次。 |
+| `draft=true` | 有草稿，请先自行处理。CLI 不会覆盖。 |
+
+`store.candidates` 是候选库数，`wal_shm` 是同时有这两个配套文件的库数。旧库可能留下两种文件。单库沿用原检查，不需要 Restart Manager。多库只选择当前官方实例唯一持有且有配套文件的库。派发时在写入和回车前重新确认进程与任务库。CLI 只查询文件占用，不关闭应用、不切换账号。
+
+`uia.foreground`、`windows`、`nodes` 和 `editors` 描述当前终端可见的界面。控件数量少本身不代表权限错误。输入框收起时，能安全展开的按钮也可能使 `ready=true`，提交前仍须核实编辑框、焦点和完整文本。没有可用控件时不能根据窗口位置盲打。
+
+实测 Windows 11 26300.10251、OpenAI.Codex 26.1218.6710.0。普通 PowerShell 只看到前台输入容器时，仍能使用 `prepare`、`wait` 和 `result`。同一用户的管理员 PowerShell 能识别 `TaskText` 并完成自动派发。不同版本的控件和权限可能不同。CLI 不会提权，安装期间不要提高 Agent 的权限。
 
 ## 自动派发
 
@@ -62,5 +79,5 @@ Windows x64、.NET Framework 4.8 及其 SDK，需包含 TlbImp。系统提供 wi
 ```
 
 - 测试不会派发桌面任务。普通构建生成 `build\skydive.exe`。安装目标为 `%USERPROFILE%\.local\bin\skydive.exe`，如果已有同名命令则停止。
-- 实测环境为 Windows 10 22H2，OpenAI.Codex 26.1215.5372.0。一次真实文本测试返回了完全相同的 `Il1i-LI0O-83`。URL 使用本地模拟数据测试，没有打开网页。
+- 早期单库测试环境为 Windows 10 22H2，OpenAI.Codex 26.1215.5372.0。一次真实文本测试返回了完全相同的 `Il1i-LI0O-83`。URL 使用本地模拟数据测试，没有打开网页。
 - 卸载时只需移除自己安装的命令文件。需要时可移除上述本地凭据目录。保留官方客户端及其任务库。

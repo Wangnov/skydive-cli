@@ -9,9 +9,11 @@ description: 用户点名 Skydive 或需要操作 macOS、Windows 桌面应用�
 
 ## 派发前
 
-运行 `skydive --version` 和 `skydive status`。本指南面向 0.3.0。只有 `ready=true` 且 `result_store=true` 时才自动派发。保留已有草稿。Skydive 能看到和操作整个桌面，提交可能消耗账号额度。任务和回复可在客户端留存，请避开密码、密钥和敏感 URL。不要自行提权或更改系统权限。
+运行 `skydive --version` 和 `skydive status`。本指南面向 0.3.1。只有 `ready=true` 且 `result_store=true` 时才自动派发。保留已有草稿。Skydive 能看到和操作整个桌面，提交可能消耗账号额度。任务和回复可在客户端留存，请避开密码、密钥和敏感 URL。不要自行提权或更改系统权限。
 
 若仅有读取权限，可执行 `skydive prepare '任务'`，将完整 `request` 给用户，由用户在 Skydive 原样提交一次，然后用 `skydive wait ID`。数据库不可用、配置不唯一或版本不兼容时，说明原因，不修改客户端数据。
+
+Windows 上分别看 `store` 和 `uia`。多库无法唯一匹配时停止，不删除或移动账号目录。若 `controls_unavailable` 或 `access_denied` 且 `result_store=true`，请用手动提交方式。只有输入容器获得焦点不代表能安全打字。若返回 `paused`，交给用户处理官方提示，再用 `wait ID` 查询原任务，不点击确认、不重发。
 
 ## 可选画面验收（仅 macOS）
 
