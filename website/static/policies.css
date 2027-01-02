@@ -1,0 +1,24 @@
+.document header{width:min(85%,1344px)}
+.document .mast{padding:clamp(50px,8vw,120px) 0 clamp(32px,4vw,60px);border-bottom:1px solid #dbdfe4}
+.document h1{font-size:clamp(44px,6vw,90px);text-wrap:balance;line-height:1.05}
+.document .mast p{margin-top:20px;color:#60666c;font-size:15px}
+.reading{display:grid;grid-template-columns:minmax(170px,26%) minmax(0,740px);gap:6%;padding:clamp(40px,5vw,80px) 0 96px}
+.reading aside{display:grid;gap:12px;position:sticky;top:40px;align-self:start;font-size:15px;color:#565c63}
+.reading aside a:hover,.reading aside a:focus-visible{color:#101113;opacity:1;text-decoration:underline;text-underline-offset:4px}
+.reading section+section{margin-top:48px}
+.reading h2{font-size:clamp(25px,2.1vw,34px);line-height:1.22;letter-spacing:-.035em}
+.reading p{margin-top:16px;font-size:clamp(16px,1.3vw,18px);line-height:1.75;color:#272c32;overflow-wrap:anywhere}
+.reading p a{text-decoration:underline;text-underline-offset:.22em;text-decoration-color:#8a969f}
+.reading code{font: .9em/1.62 ui-monospace,monospace;background:#f2f5f7;border-radius:5px;padding:.11em .32em}
+.reading pre{background:#f2f5f7;border-radius:14px;padding:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.reading pre code{padding:0;font-size:14px}
+.document footer{border-top:1px solid #dbdfe4;flex-wrap:wrap}
+.document footer a:first-child{margin-right:auto;color:#101113;font-weight:600}
+html[lang=zh-CN] .document :is(h1,h2){letter-spacing:-.025em}
+@media(max-width:760px){
+ .reading{display:block;padding-bottom:64px}
+ .reading aside{display:none}
+ .reading pre{padding:16px}
+ .reading pre code{font-size:13px}
+ .document footer{gap:14px 20px}
+}

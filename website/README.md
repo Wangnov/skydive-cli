@@ -7,3 +7,5 @@
 首页使用 AI 生成的跳伞主图。两个示例均为实际运行所得的 macOS 计算器窗口截图。字体使用 Geist，图标使用 Phosphor，授权文件随资源一起提供。页面不加载第三方统计脚本。
 
 搜索、分享与 Agent 检索元数据由 seo.py 生成。修改文案和链接后运行 `python3 -B build.py` 及 `python3 -B check.py`，核对两种语言的安装提示词、包名、结构化数据和站点地图。
+
+隐私政策和代码签名政策由 policies.py 同步生成中英文静态页。英文隐私政策的固定地址 https://skydivecli.com/en/privacy/ 用于 WinGet 清单。版本升级时核对两端实际签名及发布者后，再更新签名状态。未获批时不要宣称已签名。

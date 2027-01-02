@@ -144,3 +144,8 @@ nav a:hover:after{transform:scaleX(1)}
 .lead p{max-width:27em;text-wrap:pretty}
 @media(max-width:760px){br.desktop{display:none}.lead p{max-width:23em}}
 .toast{max-width:92%;width:max-content}
+
+.release-note a{text-decoration:underline;text-underline-offset:.2em}
+footer{flex-wrap:wrap}
+@media(max-width:1050px){footer span{order:4;width:100%}footer .brand{margin-right:auto}}
+@media(max-width:600px){footer .brand{width:100%}}

@@ -24,6 +24,7 @@ if (!$SkillOnly) {
     [IO.File]::WriteAllText("$dst.sha256",$hash)
     $userPath=[string][Environment]::GetEnvironmentVariable('Path','User')
     if (($userPath -split ';') -notcontains $bin) {
+        [Console]::Error.WriteLine("Adding $bin to the user PATH.")
         [Environment]::SetEnvironmentVariable('Path',(($userPath.TrimEnd(';')+';'+$bin).TrimStart(';')),'User')
     }
     $env:Path="$bin;$env:Path"

@@ -4,15 +4,33 @@ import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from seo import PAGES
+from policies import DATE, MAC, WIN, TITLES
 
 site = Path(__file__).parent
 root = site / 'static'
 sitemap = ET.parse(root / 'sitemap.xml')
-assert {n.text for n in sitemap.findall('.//{*}loc')} == set(PAGES.values())
+assert {n.text for n in sitemap.findall('.//{*}loc')} == {
+    home + path for home in PAGES.values() for path in ('', 'privacy/', 'signing/')
+}
 for lang, url in PAGES.items():
     en = lang == 'en'
     doc = (root / ('en/index.html' if en else 'index.html')).read_text()
     readme = (site.parent / ('README.md' if en else 'README.zh-CN.md')).read_text()
+    for slug, titles in TITLES.items():
+        relative = f'/{slug}/' if not en else f'/en/{slug}/'
+        address = url + slug + '/'
+        policy = (root / relative[1:] / 'index.html').read_text()
+        assert f'href="{relative}"' in doc
+        assert all(address in source for source in (readme, (site.parent / 'INSTALL.md').read_text(), (root / 'llms.txt').read_text()))
+        assert policy.count('<h1>') == 1 and f'<h1>{titles[lang]}</h1>' in policy
+        assert f'rel="canonical" href="{address}"' in policy and f'datetime="{DATE}"' in policy
+        assert all(f'hreflang="{locale}" href="{page}{slug}/"' in policy for locale, page in PAGES.items())
+        assert all(f'id="{anchor}"' in policy for anchor in re.findall(r'href="#([^"]+)"', policy))
+        assert '<script' not in policy
+        markers = (MAC, WIN, 'lsof', '.json', '.png', '.bin', 'frame', 'screen', 'Cloudflare', 'openai.com/policies/privacy-policy/') if slug == 'privacy' else (
+            'NotSigned', '0.3.1', 'Smart App Control' if en else '智能应用控制', 'Get-AuthenticodeSignature',
+            'SignPath Foundation', 'Developer ID', 'github.com/Wangnov', '/en/privacy/' if en else '/privacy/')
+        assert all(marker in policy for marker in markers), (lang, slug)
     prompt = 'Install Wangnov/skydive-cli for me' if en else '为我安装 Wangnov/skydive-cli'
     assert prompt in readme and doc.count(f'<span>{prompt}</span>') == 2
     for command in ('brew install wangnov/tap/skydive-cli', 'npm install -g skydive-skill',

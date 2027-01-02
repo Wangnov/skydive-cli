@@ -73,9 +73,12 @@ def head(en: bool) -> str:
 
 
 def generate(root: Path) -> None:
-    links = '\n'.join(f'    <xhtml:link rel="alternate" hreflang="{lang}" href="{url}"/>'
-                      for lang, url in ALTERNATES.items())
-    entries = '\n'.join(f'  <url>\n    <loc>{url}</loc>\n{links}\n  </url>' for url in PAGES.values())
+    rows = []
+    for path in ('', 'privacy/', 'signing/'):
+        links = '\n'.join(f'    <xhtml:link rel="alternate" hreflang="{lang}" href="{url}{path}"/>'
+                          for lang, url in ALTERNATES.items())
+        rows.extend(f'  <url>\n    <loc>{url}{path}</loc>\n{links}\n  </url>' for url in PAGES.values())
+    entries = '\n'.join(rows)
     (root / 'sitemap.xml').write_text(f'''<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 {entries}
@@ -117,6 +120,9 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 - [Permissions]({PAGES["en"]}#faq). Skydive sees and operates the desktop. Automated submission requires Accessibility on Mac and can require an elevated Windows terminal. Read-only retrieval needs the local task database. Never assume timeout cancelled a task.
 
 ## Source and support
+
+- [Privacy policy]({PAGES["en"]}privacy/) · [隐私政策]({SITE}privacy/)
+- [Code signing policy]({PAGES["en"]}signing/) · [代码签名政策]({SITE}signing/). Windows v0.3.1 is unsigned. Keep Smart App Control enabled. If blocked, stop and report the restriction.
 
 - [Repository]({REPO}): Source code and license.
 - [Releases]({REPO}/releases): Published versions.

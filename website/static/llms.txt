@@ -34,6 +34,9 @@ Skydive CLI 支持 Mac 和 Windows，可只读查询匹配的任务回复。安�
 
 ## Source and support
 
+- [Privacy policy](https://skydivecli.com/en/privacy/) · [隐私政策](https://skydivecli.com/privacy/)
+- [Code signing policy](https://skydivecli.com/en/signing/) · [代码签名政策](https://skydivecli.com/signing/). Windows v0.3.1 is unsigned. Keep Smart App Control enabled. If blocked, stop and report the restriction.
+
 - [Repository](https://github.com/Wangnov/skydive-cli): Source code and license.
 - [Releases](https://github.com/Wangnov/skydive-cli/releases): Published versions.
 - [Issues](https://github.com/Wangnov/skydive-cli/issues): Remove private paths and task details before reporting.

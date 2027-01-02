@@ -21,6 +21,8 @@ Install Wangnov/skydive-cli for me
 
 Both platforms submit desktop tasks to OpenAI Skydive and return matched SQLite replies as JSON. Agents can call the CLI without a skill. Linux, WSL and native Windows ARM are unsupported.
 
+**Windows v0.3.1 is unsigned.** If Smart App Control blocks it, keep protection enabled and follow [issue #3](https://github.com/Wangnov/skydive-cli/issues/3). See the [Code signing policy](https://skydivecli.com/en/signing/) and [Privacy policy](https://skydivecli.com/en/privacy/).
+
 ## Manual installation
 
 [Verify the release checksums](INSTALL.md) or choose one channel. npm and PyPI ship native programs. Cargo needs platform build tools. Homebrew is for Mac.

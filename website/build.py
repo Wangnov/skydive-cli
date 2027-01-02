@@ -2,6 +2,7 @@
 from pathlib import Path
 from html import escape
 from seo import head, generate
+from policies import generate_policies
 root = Path(__file__).parent/'static'
 git = 'https://github.com/Wangnov/skydive-cli'
 def icon(name):
@@ -75,7 +76,8 @@ def page(en):
 <section class="wrap block split" id="install"><div><h2>{t('开始使用','Get started')}</h2><p>{t('在 ChatGPT 中打开 Skydive 并完成设置。它能看到和操作桌面。自动派发需要 Mac 辅助功能权限，部分 Windows 电脑需要管理员终端。','Open Skydive in ChatGPT and complete setup. Skydive can see and control the desktop. Submission uses Mac Accessibility and may require an elevated Windows terminal.')}</p>
 <a class="out" id="download" href="{git}/releases/tag/v0.3.1">{t('下载 Mac 或 Windows 版','Download for Mac or Windows')}{icon('arrow-up-right')}</a>
 <p><a href="{git}/releases/tag/v0.3.1">{t('所有平台和 SHA256SUMS','All platforms and SHA256SUMS')}</a></p>
-<p>{t('没有自动派发权限时，可以用 prepare 手动提交。','Use prepare for manual submission when needed.')}</p></div>
+<p>{t('没有自动派发权限时，可以用 prepare 手动提交。','Use prepare for manual submission when needed.')}</p>
+<p class="release-note">{t('Windows 版 0.3.1 尚未签名。请保持系统安全防护开启。','Windows v0.3.1 is unsigned. Keep system protections enabled.')} <a href="{home}signing/">{t('代码签名政策','Code signing policy')}</a></p></div>
 <div class="setup"><h3>{t('让 Agent 安装','Ask your agent to install it')}</h3>
 <p>{hint}</p>{ask()}
 <p>{t('Agent 会识别平台，安装 CLI 和对应 Skill，检查版本与状态。系统授权由你完成。','Your agent selects the platform, installs the CLI and matching skill, then checks version and status. Review system permissions yourself.')}</p>
@@ -87,7 +89,7 @@ def page(en):
 <a class="out" href="{git}/tree/main/skills/skydive">{t('查看 Skill 源文件','View the skill file')}{icon('arrow-up-right')}</a></div></details></div></section>
 <section class="wrap block split" id="commands"><div><h2>{t('命令速查','Commands')}</h2><p>{t('标准输出为 JSON。一次派发一个任务，先核对结果，再继续执行。','All commands return JSON. Submit one task at a time and verify each result.')}</p><a class="out" href="{readme}">README {icon("arrow-up-right")}</a></div><div class="rows">{''.join(f'<div><code>skydive {cmd}</code><p>{note}</p></div>' for cmd,note in commands)}</div></section>
 <section class="wrap block split" id="faq"><h2>{t('常见问题','FAQ')}</h2><div>{''.join(f'<details><summary>{q}{icon("plus")}</summary><p>{a}</p></details>' for q,a in faq)}</div></section>
-</main><footer class="wrap">{brand}<span>{t('独立开源项目，与 OpenAI 无隶属关系。','An independent project, unaffiliated with OpenAI.')}</span><a href="{git}/blob/main/LICENSE">MIT</a><a href="{git}/issues">{t('反馈','Issues')}</a></footer>
+</main><footer class="wrap">{brand}<span>{t('独立开源项目，与 OpenAI 无隶属关系。','An independent project, unaffiliated with OpenAI.')}</span><a href="{home}privacy/">{t('隐私政策','Privacy policy')}</a><a href="{home}signing/">{t('代码签名政策','Code signing policy')}</a><a href="{git}/blob/main/LICENSE">MIT</a><a href="{git}/issues">{t('反馈','Issues')}</a></footer>
 <div class="toast" role="status" hidden></div></body></html>'''
     path=root/('en' if en else '')
     path.mkdir(exist_ok=True)
@@ -95,3 +97,4 @@ def page(en):
 for en in (True,False):page(en)
 
 generate(root)
+generate_policies(root)

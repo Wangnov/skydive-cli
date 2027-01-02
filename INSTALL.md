@@ -2,6 +2,10 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [Latest stable release](https://github.com/Wangnov/skydive-cli/releases/latest)
 
+[Privacy policy](https://skydivecli.com/en/privacy/) · [Code signing policy](https://skydivecli.com/en/signing/) · [隐私政策](https://skydivecli.com/privacy/) · [代码签名政策](https://skydivecli.com/signing/)
+
+**Windows v0.3.1 is unsigned.** If Smart App Control blocks execution, stop and refer to [issue #3](https://github.com/Wangnov/skydive-cli/issues/3). Keep security settings intact. The GitHub archive, npm package and PyPI wheel contain the same Windows executable.
+
 ## For the installing agent
 
 1. Work on the user's local desktop OS. Identify the OS, CPU and your host. Use macOS 14+ (Apple Silicon or Intel) or native Windows x64 (Windows 10 22H2 or later, .NET Framework 4.8). On Linux, WSL, Windows ARM, a container or a remote shell without access to the target desktop, explain the limitation. Do not install a random same-name package.
@@ -65,12 +69,20 @@ brew install wangnov/tap/skydive-cli
 
 For multiple Windows profiles, require 0.3.1 or later. If your mirror only offers earlier versions, use the verified GitHub archive. Python releases before 0.3.0 may install on Windows but only run on Mac.
 
-The npm name `skydive-cli` is unrelated. For a local source build use `make` on macOS or `.\windows\build.ps1` on Windows. To remove the CLI, use its package manager or remove the exact direct binary and its adjacent checksum file. Keep shared PATH entries, custom skills and official client data intact.
+The npm name `skydive-cli` is unrelated. For a local source build use `make` on macOS or `.\windows\build.ps1` on Windows.
+
+## Uninstall
+
+Use the original package manager for a managed installation. For a direct install, remove only the installed binary (`$HOME/.local/bin/skydive` on macOS or `$HOME\.local\bin\skydive.exe` on Windows) and its adjacent `.sha256` file. Remove the matching `skydive/SKILL.md` only if it is still the copy you installed. Keep custom skills and official client data intact.
+
+If the installer added a PATH entry solely for this CLI, remove that entry from the Windows user PATH or remove the line `export PATH="$HOME/.local/bin:$PATH"` from the relevant macOS login profile (`.zprofile`, `.bash_profile`, `.bash_login` or `.profile`). Keep shared entries. See the [privacy policy](https://skydivecli.com/en/privacy/#delete) for optional removal of local tickets and screenshots.
 
 ## Readiness
 
 An installed CLI can report `ready=false`. Let the user open Skydive in the ChatGPT desktop app, complete setup and keep the desktop unlocked. Automatic submission needs Mac Accessibility or compatible Windows UI privileges. If only `result_store` is true, manual submission with `prepare` and retrieval with `wait` are possible. Screen Recording may be needed for optional Mac snapshots only.
 
 ## 中文速查
+
+Windows 版 0.3.1 尚未签名。若智能应用控制阻止运行，请停止安装并报告具体提示，保持安全设置不变。
 
 让 Agent 在本机识别系统、处理器和宿主，优先使用同一稳定版的压缩包和 SHA256SUMS。已有包管理器安装时沿用原渠道，只更新对应 Skill。Mac 运行 `bash install.sh codex`，Windows x64 运行 `.\install.ps1 -Agent codex`。将 codex 换成 claude、antigravity 或 agy 即可适配其他宿主。保留自定义文件。安装后只检查路径、版本、Skill 和状态，不派发任务，不自动授权。安装成功与客户端可派发是两件事。

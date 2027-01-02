@@ -37,10 +37,13 @@ if [[ ${2:-} != --skill-only ]]; then
         */bash) profile="$HOME/.bash_profile"; if [[ ! -e $profile ]]; then
           for file in "$HOME/.bash_login" "$HOME/.profile"; do if [[ -e $file ]]; then profile=$file; break; fi; done
         fi;;
-        *) profile=; echo "Add $bin to PATH for your shell";;
+        *) profile=; echo "Add $bin to PATH for your shell" >&2;;
       esac
       line='export PATH="$HOME/.local/bin:$PATH"'
-      if [[ -n $profile ]] && ! grep -Fqx "$line" "$profile" 2>/dev/null; then printf '\n%s\n' "$line" >> "$profile"; fi
+      if [[ -n $profile ]] && ! grep -Fqx "$line" "$profile" 2>/dev/null; then
+        printf 'Adding %s to PATH in %s\n' "$bin" "$profile" >&2
+        printf '\n%s\n' "$line" >> "$profile"
+      fi
       ;;
   esac
   "$dst" --version
